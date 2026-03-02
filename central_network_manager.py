@@ -74,3 +74,4 @@ class CentralNetworkManager(NetworkManager):
         timecards = self.get_timecards()
         heartbeat = NetworkManagerMessage(NetworkManagerMsgType.HEARTBEAT, 'central', timecards)
         self.push('central', heartbeat)
+        self._schedule_heartbeat()

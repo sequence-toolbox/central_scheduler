@@ -100,7 +100,7 @@ class CentralController(ClassicalNode):
             responder_payload = (approved_reservation, self.network_timecards[reservation.responder])
 
             initiator_approve_msg = NetworkManagerMessage(NetworkManagerMsgType.APPROVE, receiver=reservation.initiator, payload=initiator_payload)
-            responder_approve_msg = NetworkManagerMessage(NetworkManagerMsgType.APPROVE, receiver=reservation.responder, payload=responder_payload)
+            responder_approve_msg = NetworkManagerMessage(NetworkManagerMsgType.INFORM, receiver=reservation.responder, payload=responder_payload)
 
             self.send_message(reservation.initiator, initiator_approve_msg)
             self.send_message(reservation.responder, responder_approve_msg)
@@ -111,10 +111,10 @@ class CentralController(ClassicalNode):
             reject_request_msg = NetworkManagerMessage(NetworkManagerMsgType.REJECT, receiver=src, payload=payload)
             self.send_message(reservation.initiator, reject_request_msg)
 
-        pass
 
     def handle_heartbeat(self, src: str, msg) -> None:
         timecards: HeartbeatType = msg.payload
         self.network_timecards[src] = timecards
+
 
 
