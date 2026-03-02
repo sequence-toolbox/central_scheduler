@@ -1,4 +1,3 @@
-import copy
 import pickle
 from typing import cast
 
@@ -28,7 +27,7 @@ class CentralController(ClassicalNode):
         self.network_timecards: dict[str, list[MemoryTimeCard]] = {}
 
     def receive_message(self, src: str, msg: Message) -> None:
-        msg = pickle.loads(pickle.dumps(msg)) # Pickle, unpickle, destroy old references to original node
+        msg = pickle.loads(pickle.dumps(msg)) # Pickle, unpickle, destroy old references to the original node
 
         match msg.msg_type:
             case NetworkManagerMsgType.REQUEST: # REQUEST ONLY COMES FROM INITIATORS
@@ -81,6 +80,7 @@ class CentralController(ClassicalNode):
         return True
 
     def generate_path(self, reservation: Reservation) -> list[str]:
+        """TODO: Finish path generation"""
         path = []
         return path
 
