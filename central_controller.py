@@ -107,9 +107,9 @@ class CentralController(ClassicalNode):
 
         else:
             initiator_timecard = self.network_timecards.get(reservation.initiator)
-            reject_request_msg = NetworkManagerMessage(NetworkManagerMsgType.REJECT, receiver=src, payload=initiator_timecard)
+            payload = (reservation, initiator_timecard)
+            reject_request_msg = NetworkManagerMessage(NetworkManagerMsgType.REJECT, receiver=src, payload=payload)
             self.send_message(reservation.initiator, reject_request_msg)
-
 
         pass
 
