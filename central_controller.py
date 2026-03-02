@@ -31,7 +31,7 @@ class CentralController(ClassicalNode):
             case NetworkManagerMsgType.REQUEST: # REQUEST ONLY COMES FROM INITIATORS
                 # Validate, update timecards, then handle
                 reservation, timecards = cast(PayloadType, msg.payload)
-                if self.timeline.now() < reservation.start_time:
+                if self.timeline.now() >= reservation.start_time:
                     raise Exception(f'Reservation scheduled in the past. {self.timeline.now() - reservation.start_time}s ago.')
 
                 if reservation.initiator != src:
