@@ -1,4 +1,5 @@
 import copy
+import pickle
 from typing import cast
 
 from networkx.classes import Graph
@@ -27,6 +28,8 @@ class CentralController(ClassicalNode):
         self.network_timecards: dict[str, list[MemoryTimeCard]] = {}
 
     def receive_message(self, src: str, msg: Message) -> None:
+        msg = pickle.loads(pickle.dumps(msg)) # Pickle, unpickle, destroy old references to original node
+
         match msg.msg_type:
             case NetworkManagerMsgType.REQUEST: # REQUEST ONLY COMES FROM INITIATORS
                 # Validate, update timecards, then handle
@@ -39,7 +42,7 @@ class CentralController(ClassicalNode):
                 elif reservation.initiator == reservation.responder:
                     raise Exception(f'Invalid reservation, initiator is the responder.')
 
-                self.network_timecards[src] = timecards
+                self.network_timecards[src] = timecards # Deep copy on request ingress
                 self.handle_request(src, reservation)
 
             case NetworkManagerMsgType.HEARTBEAT:
@@ -81,35 +84,48 @@ class CentralController(ClassicalNode):
         path = []
         return path
 
+    def _send_reject(self, src, reservation: Reservation) -> None:
+        timecard = self.network_timecards.get(reservation.initiator)
+        payload = (reservation, timecard)
+        reject_request_msg = NetworkManagerMessage(NetworkManagerMsgType.REJECT, receiver=src, payload=payload)
+        self.send_message(reservation.initiator, reject_request_msg)
+
+    def _rollback(self, node: str, reservation: Reservation) -> None:
+        for timecard in self.network_timecards[node]:
+            timecard.remove(reservation)
+
+
     def handle_request(self, src: str, reservation: Reservation) -> None:
         if reservation.path:
             raise Exception(f'Received unexpected reservation with path: {reservation.path}')
 
         initiator_approve = self._schedule(reservation.initiator, reservation)
-        responder_approve = self._schedule(reservation.responder, reservation)
+        if not initiator_approve: # Fast fail
+            self._send_reject(src, reservation)
+            return
 
-        if initiator_approve and responder_approve:
-            # Get the path and transmit to both ends
-            path = self.generate_path(reservation)
+        responder_approve = self._schedule(reservation.responder, reservation) # Init schedule true here
+        if not responder_approve:
+            self._rollback(reservation.initiator, reservation)
+            self._send_reject(src, reservation)
+            return
 
-            # Deep copy when passing back reservation to ensure nodes dont have premature access to path class attr
-            approved_reservation: Reservation = copy.deepcopy(reservation)
-            approved_reservation.path = path
+        # Get the path and transmit to both ends
+        path = self.generate_path(reservation)
 
-            initiator_payload = (approved_reservation, self.network_timecards[reservation.initiator])
-            responder_payload = (approved_reservation, self.network_timecards[reservation.responder])
+        # Pickle when passing back reservation to ensure nodes don't have premature access to path class attr
+        approved_reservation: Reservation = pickle.loads(pickle.dumps(reservation))
+        approved_reservation.path = path
 
-            initiator_approve_msg = NetworkManagerMessage(NetworkManagerMsgType.APPROVE, receiver=reservation.initiator, payload=initiator_payload)
-            responder_approve_msg = NetworkManagerMessage(NetworkManagerMsgType.INFORM, receiver=reservation.responder, payload=responder_payload)
+        initiator_payload = (approved_reservation, self.network_timecards[reservation.initiator])
+        responder_payload = (approved_reservation, self.network_timecards[reservation.responder])
 
-            self.send_message(reservation.initiator, initiator_approve_msg)
-            self.send_message(reservation.responder, responder_approve_msg)
+        initiator_approve_msg = NetworkManagerMessage(NetworkManagerMsgType.APPROVE, receiver=reservation.initiator, payload=initiator_payload)
+        responder_approve_msg = NetworkManagerMessage(NetworkManagerMsgType.INFORM, receiver=reservation.responder, payload=responder_payload)
 
-        else:
-            initiator_timecard = self.network_timecards.get(reservation.initiator)
-            payload = (reservation, initiator_timecard)
-            reject_request_msg = NetworkManagerMessage(NetworkManagerMsgType.REJECT, receiver=src, payload=payload)
-            self.send_message(reservation.initiator, reject_request_msg)
+        self.send_message(reservation.initiator, initiator_approve_msg)
+        self.send_message(reservation.responder, responder_approve_msg)
+
 
 
     def handle_heartbeat(self, src: str, msg) -> None:
