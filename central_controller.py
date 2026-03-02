@@ -26,13 +26,14 @@ class CentralController(ClassicalNode):
         self.graph: Graph | None = None
         self.network_timecards: dict[str, list[MemoryTimeCard]] = {}
 
-
-
     def receive_message(self, src: str, msg: Message) -> None:
         match msg.msg_type:
             case NetworkManagerMsgType.REQUEST: # REQUEST ONLY COMES FROM INITIATORS
                 # Validate, update timecards, then handle
                 reservation, timecards = cast(PayloadType, msg.payload)
+                if self.timeline.now() < reservation.start_time:
+                    raise Exception(f'Reservation scheduled in the past. {self.timeline.now() - reservation.start_time}s ago.')
+
                 if reservation.initiator != src:
                     raise Exception(f'Received unexpected REQUEST from {src} with initiator {reservation.initiator}')
                 elif reservation.initiator == reservation.responder:
@@ -48,31 +49,52 @@ class CentralController(ClassicalNode):
                 raise Exception(f'Received unexpected message: {msg.msg_type} from {src}')
 
 
-    def schedule(self, reservation: Reservation) -> bool:
-        # Ensure there is no path on this
-        if reservation.path:
-            raise Exception(f'Received unexpected reservation with path: {reservation.path}')
+    def _schedule(self, node: str, reservation: Reservation) -> bool:
+        """Method to attempt a reservation request. If an attempt succeeded, return True; otherwise, return False.
 
-        initiator_timecard = self.network_timecards[reservation.initiator]
-        responder_timecard = self.network_timecards[reservation.responder]
+        Args:
+            reservation (Reservation): reservation to approve or reject.
 
-        return initiator_timecard == responder_timecard # Temporary bool result
+        Returns:
+            bool: if reservation can be met or not.
+        """
+
+        if node in [reservation.initiator, reservation.responder]:
+            counter = reservation.memory_size
+        else:  # e.g., entanglement swapping nodes need twice the amount of memory
+            counter = reservation.memory_size * 2
+        timecards = []
+        for timecard in self.network_timecards[node]:
+            if timecard.add(reservation):
+                counter -= 1
+                timecards.append(timecard)
+            if counter == 0:  # attempt reservation succeeded: enough memory (timecard)
+                break
+
+        if counter > 0:  # attempt reservation failed: not enough memory (timecard)
+            for timecard in timecards:
+                timecard.remove(reservation)  # remove reservation from the timecard that have added the reservation
+            return False
+        return True
 
     def generate_path(self, reservation: Reservation) -> list[str]:
         path = []
         return path
 
     def handle_request(self, src: str, reservation: Reservation) -> None:
-        # Attempt to complete the schedule request
-        schedule_result = self.schedule(reservation)
-        if schedule_result:
+        if reservation.path:
+            raise Exception(f'Received unexpected reservation with path: {reservation.path}')
+
+        initiator_approve = self._schedule(reservation.initiator, reservation)
+        responder_approve = self._schedule(reservation.responder, reservation)
+
+        if initiator_approve and responder_approve:
             # Get the path and transmit to both ends
             path = self.generate_path(reservation)
 
             # Deep copy when passing back reservation to ensure nodes dont have premature access to path class attr
             approved_reservation: Reservation = copy.deepcopy(reservation)
             approved_reservation.path = path
-
 
             initiator_payload = (approved_reservation, self.network_timecards[reservation.initiator])
             responder_payload = (approved_reservation, self.network_timecards[reservation.responder])
@@ -87,10 +109,6 @@ class CentralController(ClassicalNode):
             initiator_timecard = self.network_timecards.get(reservation.initiator)
             reject_request_msg = NetworkManagerMessage(NetworkManagerMsgType.REJECT, receiver=src, payload=initiator_timecard)
             self.send_message(reservation.initiator, reject_request_msg)
-
-
-
-
 
 
         pass
