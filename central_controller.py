@@ -1,13 +1,14 @@
-import time
+import copy
 from typing import cast
 
-from sequence.network_management.network_manager import NetworkManagerMessage
-from sequence.network_management.memory_timecard import MemoryTimeCard
 from networkx.classes import Graph
 from sequence.kernel.timeline import Timeline
+from sequence.message import Message
+from sequence.network_management.memory_timecard import MemoryTimeCard
+from sequence.network_management.network_manager import NetworkManagerMessage
 from sequence.network_management.reservation import Reservation
 from sequence.topology.node import ClassicalNode
-from sequence.message import Message
+
 from message_types import NetworkManagerMsgType
 
 type PayloadType = tuple[Reservation, list[MemoryTimeCard]]
@@ -61,16 +62,20 @@ class CentralController(ClassicalNode):
         path = []
         return path
 
-    def handle_request(self, src, reservation) -> None:
+    def handle_request(self, src: str, reservation: Reservation) -> None:
         # Attempt to complete the schedule request
         schedule_result = self.schedule(reservation)
         if schedule_result:
             # Get the path and transmit to both ends
             path = self.generate_path(reservation)
-            reservation.path = path
 
-            initiator_payload = (reservation, self.network_timecards[reservation.initiator])
-            responder_payload = (reservation, self.network_timecards[reservation.responder])
+            # Deep copy when passing back reservation to ensure nodes dont have premature access to path class attr
+            approved_reservation: Reservation = copy.deepcopy(reservation)
+            approved_reservation.path = path
+
+
+            initiator_payload = (approved_reservation, self.network_timecards[reservation.initiator])
+            responder_payload = (approved_reservation, self.network_timecards[reservation.responder])
 
             initiator_approve_msg = NetworkManagerMessage(NetworkManagerMsgType.APPROVE, receiver=reservation.initiator, payload=initiator_payload)
             responder_approve_msg = NetworkManagerMessage(NetworkManagerMsgType.APPROVE, receiver=reservation.responder, payload=responder_payload)
