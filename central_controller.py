@@ -1,3 +1,4 @@
+import copy
 import pickle
 from typing import cast
 
@@ -27,8 +28,7 @@ class CentralController(ClassicalNode):
         self.network_timecards: dict[str, list[MemoryTimeCard]] = {}
 
     def receive_message(self, src: str, msg: Message) -> None:
-        msg = pickle.loads(pickle.dumps(msg)) # Pickle, unpickle, destroy old references to the original node
-
+        msg = copy.deepcopy(msg)
         match msg.msg_type:
             case NetworkManagerMsgType.REQUEST: # REQUEST ONLY COMES FROM INITIATORS
                 # Validate, update timecards, then handle
@@ -113,12 +113,10 @@ class CentralController(ClassicalNode):
         # Get the path and transmit to both ends
         path = self.generate_path(reservation)
 
-        # Pickle when passing back reservation to ensure nodes don't have premature access to path class attr
-        approved_reservation: Reservation = pickle.loads(pickle.dumps(reservation))
-        approved_reservation.path = path
+        reservation.path = path
 
-        initiator_payload = (approved_reservation, self.network_timecards[reservation.initiator])
-        responder_payload = (approved_reservation, self.network_timecards[reservation.responder])
+        initiator_payload = (reservation, self.network_timecards[reservation.initiator])
+        responder_payload = (reservation, self.network_timecards[reservation.responder])
 
         initiator_approve_msg = NetworkManagerMessage(NetworkManagerMsgType.APPROVE, receiver=reservation.initiator, payload=initiator_payload)
         responder_approve_msg = NetworkManagerMessage(NetworkManagerMsgType.INFORM, receiver=reservation.responder, payload=responder_payload)
