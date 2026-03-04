@@ -14,7 +14,7 @@ HEARTBEAT_INTERVAL = 500  # ps
 type PayloadType = tuple[Reservation, list[MemoryTimeCard]]
 
 
-@NetworkManager.register('central')
+@NetworkManager.register('saga')
 class CentralNetworkManager(NetworkManager):
     def __init__(self, owner: QuantumRouter, memory_array_name: str):
         super().__init__(owner, memory_array_name)
