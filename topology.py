@@ -1,27 +1,25 @@
-"""Generate quantum network with quantum routers customized for the adaptive-continuous protocol"""
+"""Generate quantum network with quantum routers customized to add a central controller"""
 
 
 import json
-from networkx import Graph, single_source_dijkstra, exception
-from sequence.topology.topology import Topology as Topo
-from sequence.topology.router_net_topo import RouterNetTopo
-from sequence.constants import SPEED_OF_LIGHT, MICROSECOND
 
+from networkx import Graph
+from sequence.constants import SPEED_OF_LIGHT, MICROSECOND
 from sequence.topology.node import QuantumRouter, BSMNode
+from sequence.topology.router_net_topo import RouterNetTopo
+from sequence.topology.topology import Topology as Topo
+
 from central_controller import CentralController as Controller
 
 
-class RouterNetTopoAdaptive(RouterNetTopo):
-    """Class for generating quantum network with quantum routers customized for the adaptive-continuous protocol
-    """
-
+class CentralTopology(RouterNetTopo):
     def __init__(self, conf_file_name: str):
         self.graph = None  # the graph of the network
+        self.encoding_type = None
         super().__init__(conf_file_name)
 
     def _load(self, filename: str):
-        '''load the config file
-        '''
+        """Load the config file"""
         with open(filename, 'r') as fh:
             config = json.load(fh)
 
@@ -35,36 +33,29 @@ class RouterNetTopoAdaptive(RouterNetTopo):
         self._add_cchannels(config)
         self._add_cconnections(config)
         self._generate_forwarding_table(config)
-        self._inform_controller_topology()
+
+        self._inform_controller_topology() # Addition
+
+
+    def _add_timeline(self, config: dict) -> None:
+        super()._add_timeline(config)
 
     def _add_nodes(self, config: dict):
-        """overrides RouterNetTopo._add_nodes()
-        """
         for node in config[Topo.ALL_NODE]:
             seed = node[Topo.SEED]
             node_type = node[Topo.TYPE]
             name = node[Topo.NAME]
             template_name = node.get(Topo.TEMPLATE, None)
-            component_templates = self.templates.get(template_name, {})
+            template = self.templates.get(template_name, {})
 
             if node_type == self.BSM_NODE:
-                if self.encoding_type is None:
-                    self.encoding_type = component_templates.get('encoding_type', 'single_atom')
                 others = self.bsm_to_router_map[name]
-                seed = node.get(self.SEED, 0)
-                node_obj = BSMNode(name, self.tl, others, seed, component_templates)
-
+                node_obj = BSMNode(name, self.tl, others, component_templates=template)
             elif node_type == self.QUANTUM_ROUTER:
                 memo_size = node.get(self.MEMO_ARRAY_SIZE, 0)
-                seed = node.get(self.SEED, 0)
-                gate_fidelity = node.get(self.GATE_FIDELITY, 1)
-                measurement_fidelity = node.get(self.MEASUREMENT_FIDELITY, 1)
-                node_obj = QuantumRouter(name, self.tl, memo_size, seed, component_templates,
-                                                       gate_fidelity, measurement_fidelity)
-
+                node_obj = QuantumRouter(name, self.tl, memo_size, seed, component_templates=template)
             elif node_type == self.CONTROLLER:
-                node_obj = Controller(name, self.tl, seed)
-
+                node_obj = Controller(name, self.tl)
             else:
                 raise ValueError("Unknown type of node '{}'".format(node_type))
 
@@ -118,7 +109,6 @@ class RouterNetTopoAdaptive(RouterNetTopo):
                 length = cc.distance
                 hop_count = 0
                 cc.delay = classical_delay(length, hop_count)
-            # print(f'{path}: {cc.delay/1e6}us')
 
     def update_stop_time(self, stop_time: int) -> None:
         """Update the stop time
@@ -132,7 +122,7 @@ class RouterNetTopoAdaptive(RouterNetTopo):
         """Inform the controller the topology
         """
         if self.graph:
-            controller_list = self.nodes[self.CONTROLLER]
+            controller_list: list[Controller] = self.nodes[self.CONTROLLER]
             assert len(controller_list) == 1, 'There should be one and only one controller'
-            controller = controller_list[0]
+            controller: Controller = controller_list[0]
             controller.graph = self.graph

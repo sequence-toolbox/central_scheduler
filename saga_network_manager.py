@@ -16,10 +16,11 @@ type PayloadType = tuple[Reservation, list[MemoryTimeCard]]
 
 @NetworkManager.register('saga')
 class CentralNetworkManager(NetworkManager):
-    def __init__(self, owner: QuantumRouter, memory_array_name: str):
+    def __init__(self, owner: QuantumRouter, memory_array_name: str, component_templates: dict={}):
         super().__init__(owner, memory_array_name)
+        self.routing_protocol = None
 
-        self.heartbeat()  # Trigger the heartbeat and schedule next
+        #self.heartbeat()  # Trigger the heartbeat and schedule next
 
     def _schedule_heartbeat(self):
         proc = Process(self, 'heartbeat', [])
@@ -67,11 +68,11 @@ class CentralNetworkManager(NetworkManager):
         payload: PayloadType = (res, timecards)
         out_msg = NetworkManagerMessage(NetworkManagerMsgType.REQUEST, 'central', payload)
 
-        self.push('central', out_msg)
+        self.push('Controller', out_msg)
 
     def heartbeat(self):
         """Periodically push the timecards to the central controller. Provides heartbeat functionality."""
         timecards = self.get_timecards()
         heartbeat = NetworkManagerMessage(NetworkManagerMsgType.HEARTBEAT, 'central', timecards)
-        self.push('central', heartbeat)
+        self.push('Controller', heartbeat)
         self._schedule_heartbeat()

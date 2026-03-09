@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "Add your description here"
 requires-python = ">=3.14"
 dependencies = [
+    "graphviz>=0.21",
     "ruff>=0.15.4",
     "sequence>=0.8.5",
     "ty>=0.0.19",

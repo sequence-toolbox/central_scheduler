@@ -2,6 +2,7 @@ import copy
 import pickle
 from typing import cast
 
+from networkx import dijkstra_path
 from networkx.classes import Graph
 from sequence.kernel.timeline import Timeline
 from sequence.message import Message
@@ -26,6 +27,7 @@ class CentralController(ClassicalNode):
         super().__init__(name, timeline)
         self.graph: Graph | None = None
         self.network_timecards: dict[str, list[MemoryTimeCard]] = {}
+
 
     def receive_message(self, src: str, msg: Message) -> None:
         msg = copy.deepcopy(msg)
@@ -80,8 +82,14 @@ class CentralController(ClassicalNode):
         return True
 
     def generate_path(self, reservation: Reservation) -> list[str]:
-        """TODO: Finish path generation"""
-        path = []
+        src: str = reservation.initiator
+        dst: str = reservation.responder
+        if src == dst:
+            path = [src, dst]
+        elif dst > src:
+            path = dijkstra_path(self.graph, src, dst)
+        else:
+            path = dijkstra_path(self.graph, dst, src)[::-1]
         return path
 
     def _send_reject(self, src, reservation: Reservation) -> None:
@@ -113,10 +121,13 @@ class CentralController(ClassicalNode):
         # Get the path and transmit to both ends
         path = self.generate_path(reservation)
 
-        reservation.path = path
+        approved_reservation = Reservation(reservation.initiator, reservation.responder, reservation.start_time, reservation.end_time, reservation.memory_size, reservation.fidelity, reservation.identity)
+        approved_reservation.path = path
 
-        initiator_payload = (reservation, self.network_timecards[reservation.initiator])
-        responder_payload = (reservation, self.network_timecards[reservation.responder])
+        approved_res_pkl = pickle.dumps(approved_reservation)
+
+        initiator_payload = (approved_res_pkl, self.network_timecards[reservation.initiator])
+        responder_payload = (approved_res_pkl, self.network_timecards[reservation.responder])
 
         initiator_approve_msg = NetworkManagerMessage(NetworkManagerMsgType.APPROVE, receiver=reservation.initiator, payload=initiator_payload)
         responder_approve_msg = NetworkManagerMessage(NetworkManagerMsgType.INFORM, receiver=reservation.responder, payload=responder_payload)
