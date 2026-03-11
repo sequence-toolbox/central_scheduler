@@ -9,3 +9,6 @@ dependencies = [
     "sequence>=0.8.5",
     "ty>=0.0.19",
 ]
+
+[tool.uv.sources]
+sequence = { path = "sequence-1.0.0-py3-none-any.whl" }

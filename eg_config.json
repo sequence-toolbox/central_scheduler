@@ -1,0 +1,67 @@
+{
+    "nodes": [
+        {
+            "name": "router_0",
+            "type": "QuantumRouter",
+            "seed": 0,
+            "memo_size": 64,
+            "template": "perfect_router"
+        },
+        {
+            "name": "router_1",
+            "type": "QuantumRouter",
+            "seed": 1,
+            "memo_size": 64,
+            "template": "perfect_router"
+        }
+    ],
+    "qconnections": [
+        {
+            "node1": "router_0",
+            "node2": "router_1",
+            "attenuation": 0.0002,
+            "distance": 20000,
+            "type": "meet_in_the_middle",
+            "template": "perfect_bsm"
+        }
+    ],
+    "cconnections": [
+        {
+            "node1": "router_0",
+            "node2": "router_1",
+            "delay": 100000000.0
+        }
+    ],
+    "templates": {
+        "perfect_router": {
+            "MemoryArray": {
+                "frequency": 200000000.0,
+                "coherence_time": -1,
+                "efficiency": 1,
+                "fidelity": 1,
+                "cutoff_flag": false
+            }
+        },
+        "perfect_bsm": {
+            "encoding_type": "single_heralded",
+            "SingleHeraldedBSM": {
+                "detectors": [
+                    {
+                        "efficiency": 1,
+                        "dark_count": 0,
+                        "time_resolution": 6,
+                        "count_rate": 100000000000.0
+                    },
+                    {
+                        "efficiency": 1,
+                        "dark_count": 0,
+                        "time_resolution": 6,
+                        "count_rate": 100000000000.0
+                    }
+                ]
+            }
+        }
+    },
+    "is_parallel": false,
+    "formalism": "bell_diagonal"
+}

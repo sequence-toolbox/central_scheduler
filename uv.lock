@@ -174,7 +174,7 @@ dependencies = [
 requires-dist = [
     { name = "graphviz", specifier = ">=0.21" },
     { name = "ruff", specifier = ">=0.15.4" },
-    { name = "sequence", specifier = ">=0.8.5" },
+    { name = "sequence", path = "sequence-1.0.0-py3-none-any.whl" },
     { name = "ty", specifier = ">=0.0.19" },
 ]
 
@@ -1771,8 +1771,8 @@ wheels = [
 
 [[package]]
 name = "sequence"
-version = "0.8.5"
-source = { registry = "https://pypi.org/simple" }
+version = "1.0.0"
+source = { path = "sequence-1.0.0-py3-none-any.whl" }
 dependencies = [
     { name = "dash" },
     { name = "dash-bootstrap-components" },
@@ -1781,6 +1781,7 @@ dependencies = [
     { name = "dash-html-components" },
     { name = "dash-table" },
     { name = "gmpy2" },
+    { name = "graphviz" },
     { name = "ipywidgets" },
     { name = "jupyterlab" },
     { name = "matplotlib" },
@@ -1797,9 +1798,35 @@ dependencies = [
     { name = "seaborn" },
     { name = "tqdm" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/d8/8e/466cd36dc1a420441e9805e2d0069b9a3613ada90964c8fabf58d655af2c/sequence-0.8.5.tar.gz", hash = "sha256:daf618323992c71f218b2a64d9bfe688c2c17fbd992ff77d63147a480a104272", size = 531112, upload-time = "2026-02-28T06:22:31.291Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/81/82/ce8d28a99dc7d5583c25944a9296a097e74a51843a4c89b870b16bf52c21/sequence-0.8.5-py3-none-any.whl", hash = "sha256:4a420140685f71f3eb2a5cc5ba168809ca14b908cb0d807c36f98d390fa606b5", size = 581849, upload-time = "2026-02-28T06:22:29.536Z" },
+    { filename = "sequence-1.0.0-py3-none-any.whl", hash = "sha256:86e00e8ae6493d053d5c16c8c56933cf7e1440591405825add6e39dc91161509" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "dash", specifier = ">=3.3.0" },
+    { name = "dash-bootstrap-components", specifier = ">=2.0.4" },
+    { name = "dash-core-components", specifier = ">=2.0.0" },
+    { name = "dash-cytoscape", specifier = ">=1.0.2" },
+    { name = "dash-html-components", specifier = ">=2.0.0" },
+    { name = "dash-table", specifier = ">=5.0.0" },
+    { name = "gmpy2", specifier = ">=2.2.2" },
+    { name = "graphviz", specifier = ">=0.21" },
+    { name = "ipywidgets", specifier = ">=8.1.8" },
+    { name = "jupyterlab", specifier = ">=4.5.0" },
+    { name = "matplotlib", specifier = ">=3.10.7" },
+    { name = "networkx", specifier = ">=3.6.1" },
+    { name = "numpy", specifier = ">=2.3.5" },
+    { name = "pandas", specifier = ">=2.3.3" },
+    { name = "pandas-stubs", specifier = "~=2.3.3" },
+    { name = "plotly", specifier = ">=6.5.0" },
+    { name = "pytest", specifier = ">=9.0.2" },
+    { name = "qutip", specifier = ">=5.2.2" },
+    { name = "qutip-qip", specifier = ">=0.4.1" },
+    { name = "scipy", specifier = ">=1.16.3" },
+    { name = "scipy-stubs", specifier = "~=1.16.3" },
+    { name = "seaborn", specifier = ">=0.13.2" },
+    { name = "tqdm", specifier = ">=4.67.1" },
 ]
 
 [[package]]

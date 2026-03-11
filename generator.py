@@ -41,32 +41,37 @@ output_dict = {}
 # 0. templates
 output_dict[Topology.ALL_TEMPLATES] = \
     {
-        "perfect_memo": {
+        "perfect_router": {
             "MemoryArray": {
-                "fidelity": 1.0,
-                "efficiency": 1.0
+                "frequency": 200000000.0,
+                "coherence_time": -1,
+                "efficiency": 1,
+                "fidelity": 1,
             }
         },
-        "adaptive_protocol": {
-            "MemoryArray": {
-                "fidelity": 0.95,
-                "efficiency": 0.6,
-                "coherence_time": 2,
-                "decoherence_errors": [0.3333333333333333, 0.3333333333333333, 0.3333333333333333]
-            },
-            "adaptive_max_memory": 0,
+        "perfect_bsm": {
             "encoding_type": "single_heralded",
             "SingleHeraldedBSM": {
-                "detectors" :[
-                    {"efficiency": 0.95},
-                    {"efficiency": 0.95}
+                "detectors": [
+                    {
+                        "efficiency": 1,
+                        "dark_count": 0,
+                        "time_resolution": 6,
+                        "count_rate": 100000000000.0
+                    },
+                    {
+                        "efficiency": 1,
+                        "dark_count": 0,
+                        "time_resolution": 6,
+                        "count_rate": 100000000000.0
+                    }
                 ]
             }
         }
     }
 
 router_names = [router_name_func(i) for i in range(args.linear_size)]
-nodes = generate_nodes(router_names, args.memo_size)
+nodes = generate_nodes(router_names, args.memo_size, template='perfect_router')
 
 
 
@@ -74,12 +79,12 @@ nodes = generate_nodes(router_names, args.memo_size)
 bsm_names = ["BSM_{}_{}".format(i, i + 1) for i in range(args.linear_size - 1)]
 bsm_nodes = [{Topology.NAME: bsm_name,
               Topology.TYPE: RouterNetTopo.BSM_NODE,
-              Topology.SEED: i}
+              Topology.SEED: i, Topology.TEMPLATE: 'perfect_bsm'}
              for i, bsm_name in enumerate(bsm_names)]
 nodes += bsm_nodes
 
 # 1.2 generate the controller node
-controller_name = "Controller"
+controller_name = "central"
 controller_node = {Topology.NAME: controller_name,
                     Topology.TYPE: RouterNetTopo.CONTROLLER,
                     Topology.SEED: 0}

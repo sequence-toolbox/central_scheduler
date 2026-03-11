@@ -9,7 +9,7 @@ from sequence.topology.node import QuantumRouter
 
 from message_types import NetworkManagerMsgType
 
-HEARTBEAT_INTERVAL = 500  # ps
+HEARTBEAT_INTERVAL = 5e12  # ps
 
 type PayloadType = tuple[Reservation, list[MemoryTimeCard]]
 
@@ -20,7 +20,8 @@ class CentralNetworkManager(NetworkManager):
         super().__init__(owner, memory_array_name)
         self.routing_protocol = None
 
-        #self.heartbeat()  # Trigger the heartbeat and schedule next
+    def init(self):
+        self.heartbeat()
 
     def _schedule_heartbeat(self):
         proc = Process(self, 'heartbeat', [])
@@ -68,11 +69,11 @@ class CentralNetworkManager(NetworkManager):
         payload: PayloadType = (res, timecards)
         out_msg = NetworkManagerMessage(NetworkManagerMsgType.REQUEST, 'central', payload)
 
-        self.push('Controller', out_msg)
+        self.push('central', out_msg)
 
     def heartbeat(self):
         """Periodically push the timecards to the central controller. Provides heartbeat functionality."""
         timecards = self.get_timecards()
         heartbeat = NetworkManagerMessage(NetworkManagerMsgType.HEARTBEAT, 'central', timecards)
-        self.push('Controller', heartbeat)
+        self.push('central', heartbeat)
         self._schedule_heartbeat()

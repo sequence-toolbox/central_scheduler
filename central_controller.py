@@ -124,13 +124,13 @@ class CentralController(ClassicalNode):
         approved_reservation = Reservation(reservation.initiator, reservation.responder, reservation.start_time, reservation.end_time, reservation.memory_size, reservation.fidelity, reservation.identity)
         approved_reservation.path = path
 
-        approved_res_pkl = pickle.dumps(approved_reservation)
+        approved_cpy = copy.deepcopy(approved_reservation)
 
-        initiator_payload = (approved_res_pkl, self.network_timecards[reservation.initiator])
-        responder_payload = (approved_res_pkl, self.network_timecards[reservation.responder])
+        initiator_payload = (approved_cpy, self.network_timecards[reservation.initiator])
+        responder_payload = (approved_cpy, self.network_timecards[reservation.responder])
 
-        initiator_approve_msg = NetworkManagerMessage(NetworkManagerMsgType.APPROVE, receiver=reservation.initiator, payload=initiator_payload)
-        responder_approve_msg = NetworkManagerMessage(NetworkManagerMsgType.INFORM, receiver=reservation.responder, payload=responder_payload)
+        initiator_approve_msg = NetworkManagerMessage(NetworkManagerMsgType.APPROVE, receiver='network_manager', payload=initiator_payload)
+        responder_approve_msg = NetworkManagerMessage(NetworkManagerMsgType.INFORM, receiver='network_manager', payload=responder_payload)
 
         self.send_message(reservation.initiator, initiator_approve_msg)
         self.send_message(reservation.responder, responder_approve_msg)
