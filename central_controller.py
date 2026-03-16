@@ -69,7 +69,7 @@ class CentralController(ClassicalNode):
             counter = reservation.memory_size * 2
         timecards = []
         for timecard in self.network_timecards[node]:
-            if timecard.add(reservation):
+            if timecard.add(reservation): # Mutates the timecard obj
                 counter -= 1
                 timecards.append(timecard)
             if counter == 0:  # attempt reservation succeeded: enough memory (timecard)
@@ -77,7 +77,7 @@ class CentralController(ClassicalNode):
 
         if counter > 0:  # attempt reservation failed: not enough memory (timecard)
             for timecard in timecards:
-                timecard.remove(reservation)  # remove reservation from the timecard that have added the reservation
+                timecard.remove(reservation)  # Mutate the timecard
             return False
         return True
 
@@ -107,34 +107,34 @@ class CentralController(ClassicalNode):
         if reservation.path:
             raise Exception(f'Received unexpected reservation with path: {reservation.path}')
 
-        initiator_approve = self._schedule(reservation.initiator, reservation)
-        if not initiator_approve: # Fast fail
-            self._send_reject(src, reservation)
-            return
-
-        responder_approve = self._schedule(reservation.responder, reservation) # Init schedule true here
-        if not responder_approve:
-            self._rollback(reservation.initiator, reservation)
-            self._send_reject(src, reservation)
-            return
-
-        # Get the path and transmit to both ends
+        # Generate a path
         path = self.generate_path(reservation)
 
-        approved_reservation = Reservation(reservation.initiator, reservation.responder, reservation.start_time, reservation.end_time, reservation.memory_size, reservation.fidelity, reservation.identity)
+        # Schedule all nodes in the path
+        scheduled = []
+        for node in path:
+            if self._schedule(node, reservation):
+                scheduled.append(node)
+            else:
+                for prior in scheduled:
+                    self._rollback(prior, reservation)
+                self._send_reject(src, reservation)
+                return
+
+        assert len(scheduled) == len(path)
+
+        approved_reservation = Reservation(reservation.initiator, reservation.responder, reservation.start_time,
+                                           reservation.end_time, reservation.memory_size, reservation.fidelity,
+                                           reservation.identity)
         approved_reservation.path = path
-
         approved_cpy = copy.deepcopy(approved_reservation)
-
-        initiator_payload = (approved_cpy, self.network_timecards[reservation.initiator])
-        responder_payload = (approved_cpy, self.network_timecards[reservation.responder])
-
-        initiator_approve_msg = NetworkManagerMessage(NetworkManagerMsgType.APPROVE, receiver='network_manager', payload=initiator_payload)
-        responder_approve_msg = NetworkManagerMessage(NetworkManagerMsgType.INFORM, receiver='network_manager', payload=responder_payload)
-
-        self.send_message(reservation.initiator, initiator_approve_msg)
-        self.send_message(reservation.responder, responder_approve_msg)
-
+        for node in path:
+            payload = (approved_cpy, self.network_timecards[node])
+            if node == reservation.initiator:
+                outbound_msg = NetworkManagerMessage(NetworkManagerMsgType.APPROVE, receiver='network_manager', payload=payload)
+            else:
+                outbound_msg = NetworkManagerMessage(NetworkManagerMsgType.INFORM, receiver='network_manager', payload=payload)
+            self.send_message(node, outbound_msg)
 
 
     def handle_heartbeat(self, src: str, msg) -> None:

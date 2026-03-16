@@ -1,11 +1,11 @@
-from tornado.routing import Router
-from sequence.topology.router_net_topo import RouterNetTopo
+from sequence.entanglement_management.swapping import EntanglementSwappingA, EntanglementSwappingB
 from sequence.entanglement_management.generation import EntanglementGenerationB, EntanglementGenerationA
 from sequence.gui.simulator_bindings import QuantumRouter
-from sequence.app.request_app import RequestApp
 from sequence.constants import BELL_DIAGONAL_STATE_FORMALISM, SINGLE_HERALDED
 from sequence.kernel.quantum_manager import QuantumManager as qm
 from sequence.network_management.network_manager import NetworkManager as nm
+
+from request_app import RequestAppTimeToServe
 from topology import CentralTopology
 from saga_network_manager import CentralNetworkManager
 import time
@@ -16,15 +16,15 @@ from sequence.utils import log
 def main():
     prep_time = int(1e12)
     collect_time = 10e12
-    app_node_name = "router_0"
-    other_node_name = "router_1"
 
     EntanglementGenerationB.set_global_type(SINGLE_HERALDED)
     EntanglementGenerationA.set_global_type(SINGLE_HERALDED)
+    EntanglementSwappingA.set_formalism(BELL_DIAGONAL_STATE_FORMALISM)
+    EntanglementSwappingB.set_formalism(BELL_DIAGONAL_STATE_FORMALISM)
 
-    nm.set_global_type('distributed')
+    nm.set_global_type('saga')
 
-    topo = RouterNetTopo('eg_config.json')
+    topo = CentralTopology('config/linear_11.json')
     qm.set_global_manager_formalism(BELL_DIAGONAL_STATE_FORMALISM)
 
     tl = topo.get_timeline()
@@ -37,35 +37,21 @@ def main():
     for j, node in enumerate(routers + bsm_nodes):
         node.set_seed(base_seed * 1000 + j)
 
-    # Find nodes
-    start_node = None
-    end_node = None
-    for node in routers:
-        if node.name == app_node_name:
-            start_node = node
-        elif node.name == other_node_name:
-            end_node = node
-    if not start_node or not end_node:
-        raise ValueError(f"Could not find required nodes")
-
-
-    # Establishing the apps
-    app_start = RequestApp(start_node)
-    RequestApp(end_node)
+    name_to_apps = {}
+    for router in routers:
+        app = RequestAppTimeToServe(router)
+        name_to_apps[router.name] = app
 
     # initialize and start app
     tl.init()
 
-    log.set_logger(__name__, tl, 'output.log')
-    log.set_logger_level('DEBUG')
-    for i in ["timeline", "request_app", "single_heralded"]:
-        log.track_module(i)
-
-    app_start.start(other_node_name, prep_time, prep_time + collect_time, 1, 1)
+    start_app: RequestAppTimeToServe = name_to_apps['router_0']
+    start_app.start('router_10', prep_time, prep_time + collect_time, 1, 1)
 
     tl.run()
 
-    print(app_start.get_throughput())
+    print('Throughput: ', start_app.get_throughput())
+    print('Latency: ', start_app.get_latency())
 
 
 if __name__ == '__main__':

@@ -1799,7 +1799,7 @@ dependencies = [
     { name = "tqdm" },
 ]
 wheels = [
-    { filename = "sequence-1.0.0-py3-none-any.whl", hash = "sha256:86e00e8ae6493d053d5c16c8c56933cf7e1440591405825add6e39dc91161509" },
+    { filename = "sequence-1.0.0-py3-none-any.whl", hash = "sha256:4084ba61eb19b02accc53c4940f179449bd74fbb3096fe601d216f5bd33bf7a9" },
 ]
 
 [package.metadata]
