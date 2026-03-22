@@ -6,7 +6,7 @@ from sequence.network_management.memory_timecard import MemoryTimeCard
 from sequence.network_management.network_manager import NetworkManager, NetworkManagerMessage
 from sequence.network_management.reservation import Reservation
 from sequence.topology.node import QuantumRouter
-
+from sequence.utils import log
 from message_types import NetworkManagerMsgType
 
 HEARTBEAT_INTERVAL = 5e12  # ps
@@ -32,7 +32,7 @@ class CentralNetworkManager(NetworkManager):
         """We expect a path in the reservation here."""
         if src != 'central':  # Ensure that only central sent the message
             raise Exception(f'Received unexpected message {msg.msg_type} from {src}')
-
+        log.logger.info(f'{self.owner.name} network manager received message from {src}: {msg}')
         match msg.msg_type:
             case NetworkManagerMsgType.APPROVE:  # Initiator got approval
                 reservation, timecards = cast(PayloadType, msg.payload)
@@ -64,7 +64,7 @@ class CentralNetworkManager(NetworkManager):
         """When we get a request from the application, forward it to the central controller"""
         res = Reservation(self.owner.name, responder, start_time, end_time, memory_size, target_fidelity,
                           entanglement_number, identity)
-
+        log.logger.info(f'Got reservation request: {res}')
         timecards: list[MemoryTimeCard] = self.get_timecards()
         payload: PayloadType = (res, timecards)
         out_msg = NetworkManagerMessage(NetworkManagerMsgType.REQUEST, 'central', payload)
@@ -77,3 +77,4 @@ class CentralNetworkManager(NetworkManager):
         heartbeat = NetworkManagerMessage(NetworkManagerMsgType.HEARTBEAT, 'central', timecards)
         self.push('central', heartbeat)
         self._schedule_heartbeat()
+

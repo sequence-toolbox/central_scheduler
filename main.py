@@ -10,7 +10,6 @@ from topology import CentralTopology
 from saga_network_manager import CentralNetworkManager
 import time
 import os
-from sequence.utils import log
 
 
 def main():
@@ -32,6 +31,8 @@ def main():
 
     routers: list[QuantumRouter] = topo.get_nodes_by_type(CentralTopology.QUANTUM_ROUTER)
     bsm_nodes = topo.get_nodes_by_type(CentralTopology.BSM_NODE)
+
+
 
     base_seed = int(time.time_ns()) % (2 ** 20) + os.getpid()
     for j, node in enumerate(routers + bsm_nodes):

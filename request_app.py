@@ -1,19 +1,11 @@
 from __future__ import annotations
 
-from collections import defaultdict
 
-from debugpy.common.json import default
-from typing import TYPE_CHECKING
-
+import numpy as np
 from sequence.app.request_app import RequestApp
-from sequence.constants import SECOND
 from sequence.topology.node import QuantumRouter
-
 from sequence.network_management.reservation import Reservation
 from sequence.resource_management.memory_manager import MemoryInfo
-
-from sequence.kernel.event import Event
-from sequence.kernel.process import Process
 from sequence.utils import log
 
 
@@ -85,11 +77,11 @@ class RequestAppTimeToServe(RequestApp):
     def get_delivered_fidelities(self) -> list[float]:
         return [pair['fidelity'] for pair in self.delivered_pairs]
 
-    def get_latency(self) -> list[float]:
+    def get_latency(self):
         if not self.delivered_pairs:
             return []
         latency = [self.delivered_pairs[0]['timestamp'] - self.start_t]
         for prev, curr in zip(self.delivered_pairs, self.delivered_pairs[1:]):
             latency.append(curr['timestamp'] - prev['timestamp'])
-        return latency
+        return np.mean(latency)
 

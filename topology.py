@@ -50,7 +50,7 @@ class CentralTopology(RouterNetTopo):
 
             if node_type == self.BSM_NODE:
                 others = self.bsm_to_router_map[name]
-                node_obj = BSMNode(name, self.tl, others, component_templates=template)
+                node_obj = BSMNode(name, self.tl, others, component_templates=template, seed=seed)
             elif node_type == self.QUANTUM_ROUTER:
                 memo_size = node.get(self.MEMO_ARRAY_SIZE, 0)
                 node_obj = QuantumRouter(name, self.tl, memo_size, seed, component_templates=template)
@@ -96,7 +96,8 @@ class CentralTopology(RouterNetTopo):
         def classical_delay(distance: float, hop_count: int) -> int:
             """Model the classical delay as a function of distance and hop count
             """
-            return int(distance / SPEED_OF_LIGHT + hop_count * 20 * MICROSECOND + 100 * MICROSECOND)
+            return int(1e9)
+            #return int(distance / SPEED_OF_LIGHT + hop_count * 20 * MICROSECOND + 100 * MICROSECOND)
 
         for cc in self.cchannels:
             src = cc.sender.name
