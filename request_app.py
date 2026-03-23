@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections import defaultdict
 
 import numpy as np
 from sequence.app.request_app import RequestApp
@@ -36,6 +37,19 @@ class RequestAppTimeToServe(RequestApp):
         super().__init__(node)
         self.delivered_pairs: list[dict] = []
 
+    def start(self, responder: str, start_t: int, end_t: int, memo_size: int, fidelity: float, entanglement_number: int = 1, id: int = 0):
+        assert 0 < fidelity <= 1
+        assert 0 <= start_t <= end_t
+        assert 0 < memo_size
+        self.responder = responder
+        self.start_t = start_t
+        self.end_t = end_t
+        self.memo_size = memo_size
+        self.fidelity = fidelity
+        self.entanglement_number = entanglement_number
+        self.id = id
+
+        self.node.reserve_net_resource(responder, start_t, end_t, memo_size, fidelity, entanglement_number, id)
     def get_memory(self, info: MemoryInfo) -> None:
         """Method to receive entangled memories.
 
@@ -67,21 +81,52 @@ class RequestAppTimeToServe(RequestApp):
                                              'fidelity': info.fidelity})
                 self.node.resource_manager.update(None, info.memory, "RAW")
 
-    def get_time_to_target(self, target: int) -> float:
-        if len(self.delivered_pairs) >= target:
-            target_pair_time = self.delivered_pairs[target - 1]['timestamp']
-            return target_pair_time - self.start_t
-        else:
-            return -1
+    def _group_by_reservation(self) -> dict[Reservation, list[dict]]:
+        groups = defaultdict(list)
+        for pair in self.delivered_pairs:
+            groups[pair['reservation']].append(pair)
+        return groups
 
-    def get_delivered_fidelities(self) -> list[float]:
-        return [pair['fidelity'] for pair in self.delivered_pairs]
+    def get_tts(self) -> dict[Reservation, float]:
+        """TTS per reservation: first entanglement arrival - reservation start."""
+        result = {}
+        for res, pairs in self._group_by_reservation().items():
+            first_ts = min(p['timestamp'] for p in pairs)
+            result[res] = first_ts - res.start_time
+        return result
 
-    def get_latency(self):
-        if not self.delivered_pairs:
-            return []
-        latency = [self.delivered_pairs[0]['timestamp'] - self.start_t]
-        for prev, curr in zip(self.delivered_pairs, self.delivered_pairs[1:]):
-            latency.append(curr['timestamp'] - prev['timestamp'])
-        return np.mean(latency)
+    def get_throughputs(self) -> dict[Reservation, float]:
+        """Pairs per second per reservation."""
+        result = {}
+        for res, pairs in self._group_by_reservation().items():
+            duration = (res.end_time - res.start_time) * 1e-12
+            result[res] = len(pairs) / duration if duration > 0 else 0
+        return result
 
+    def get_latency(self) -> dict[Reservation, float]:
+        """Mean inter-arrival time per reservation."""
+        result = {}
+        for res, pairs in self._group_by_reservation().items():
+            timestamps = sorted(p['timestamp'] for p in pairs)
+            if len(timestamps) < 2:
+                result[res] = timestamps[0] - res.start_time if timestamps else 0
+            else:
+                inter_arrivals = [t2 - t1 for t1, t2 in zip(timestamps, timestamps[1:])]
+                result[res] = np.mean(inter_arrivals)
+        return result
+
+    def get_fidelities(self) -> dict[Reservation, list[float]]:
+        """Fidelities per reservation."""
+        return {res: [p['fidelity'] for p in pairs]
+                for res, pairs in self._group_by_reservation().items()}
+
+    def get_time_to_target(self, target: int) -> dict[Reservation, float]:
+        """Time from reservation start to the target-th pair."""
+        result = {}
+        for res, pairs in self._group_by_reservation().items():
+            timestamps = sorted(p['timestamp'] for p in pairs)
+            if len(timestamps) >= target:
+                result[res] = timestamps[target - 1] - res.start_time
+            else:
+                result[res] = -1
+        return result
