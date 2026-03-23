@@ -33,7 +33,7 @@ class TrafficMatrix:
         np.random.seed(seed)
 
         requests_queue = []
-        curr_time = 0.01 # in seconds
+        curr_time = 1 # in seconds
         for request_id in range(n_requests):
             index = bisect_left(prob_cdf, np.random.uniform(0,1))
             src, dst = src_dst[index]
