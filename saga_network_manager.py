@@ -15,7 +15,7 @@ type PayloadType = tuple[Reservation, list[MemoryTimeCard]]
 
 
 @NetworkManager.register('saga')
-class CentralNetworkManager(NetworkManager):
+class SagaNetworkManager(NetworkManager):
     def __init__(self, owner: QuantumRouter, memory_array_name: str, component_templates: dict={}):
         super().__init__(owner, memory_array_name)
         self.routing_protocol = None

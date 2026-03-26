@@ -6,6 +6,7 @@ from sequence.entanglement_management.generation import EntanglementGenerationB,
 from sequence.constants import BELL_DIAGONAL_STATE_FORMALISM, SINGLE_HERALDED
 from sequence.kernel.quantum_manager import QuantumManager as qm
 from sequence.network_management.network_manager import NetworkManager as nm
+from sequence.utils import log
 
 from request_app import RequestAppTimeToServe
 from topology import CentralTopology
@@ -39,10 +40,10 @@ for i in range(2,11):
         tl = topo.get_timeline()
         tl.stop_time = prep_time + collect_time
 
-        """log.set_logger(__name__, tl, 'output.log')
+        log.set_logger(__name__, tl, 'output.log')
         log.set_logger_level('INFO')
-        for x in ["timeline", "resource_manager", "single_heralded", "network_manager", "saga_network_manager", 'rule_manager', 'generation_base', 'request_app']:
-            log.track_module(x)"""
+        for x in ["timeline", "resource_manager", "single_heralded", "network_manager", "saga_network_manager", 'rule_manager', 'generation_base', 'request_app', 'reservation']:
+            log.track_module(x)
 
         name_to_apps = {}
         for router in topo.get_nodes_by_type(topo.QUANTUM_ROUTER):
@@ -59,17 +60,13 @@ for i in range(2,11):
 
         tl.run()
 
-        tts = start_app.get_latency()
-        tts = tts*1e-12
-
-        result = {'throughput': start_app.get_throughput(), 'tts': tts,
-                  't1000': start_app.get_time_to_target(1000) * 1e-12, 'mode': mode, 'nodes': i}
+        result = {'throughput': start_app.get_throughput(), 'mode': mode, 'nodes': i}
 
         rows.append(result)
 
-        print(f'Time to 1000: {start_app.get_time_to_target(1000) * 1e-12}')
+
         print(f'Throughput: {start_app.get_throughput()}')
-        print(f'TTS: {tts}')
+
 
 df = pd.DataFrame(rows)
 df.to_csv('output.csv', index=False)
@@ -83,26 +80,4 @@ ax.set_xlabel('Number of nodes')
 ax.set_ylabel('Throughput [pairs/sec]')
 ax.legend()
 plt.savefig('throughput_vs_nodes.png', dpi=150, bbox_inches='tight')
-plt.show()
-
-fig, ax = plt.subplots()
-for mode, group in df.groupby('mode'):
-    group = group.sort_values('nodes')
-    ax.plot(group['nodes'], group['tts'], marker='o', label=str(mode).capitalize())
-
-ax.set_xlabel('Number of nodes')
-ax.set_ylabel('Time to Serve [s]')
-ax.legend()
-plt.savefig('time_to_serve.png', dpi=150, bbox_inches='tight')
-plt.show()
-
-fig, ax = plt.subplots()
-for mode, group in df.groupby('mode'):
-    group = group.sort_values('nodes')
-    ax.plot(group['nodes'], group['t1000'], marker='o', label=str(mode).capitalize())
-
-ax.set_xlabel('Number of nodes')
-ax.set_ylabel('Time to 1000 Pairs [s]')
-ax.legend()
-plt.savefig('time_to_serve.png', dpi=150, bbox_inches='tight')
 plt.show()

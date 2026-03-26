@@ -10,6 +10,7 @@ from sequence.network_management.memory_timecard import MemoryTimeCard
 from sequence.network_management.network_manager import NetworkManagerMessage
 from sequence.network_management.reservation import Reservation
 from sequence.topology.node import ClassicalNode
+from sequence.utils import log
 
 from message_types import NetworkManagerMsgType
 
@@ -35,6 +36,7 @@ class CentralController(ClassicalNode):
             case NetworkManagerMsgType.REQUEST: # REQUEST ONLY COMES FROM INITIATORS
                 # Validate, update timecards, then handle
                 reservation, timecards = cast(PayloadType, msg.payload)
+                log.logger.info(f'Received entanglement request from {src} with {reservation}')
                 if self.timeline.now() >= reservation.start_time:
                     raise Exception(f'Reservation scheduled in the past. {self.timeline.now() - reservation.start_time}s ago.')
 
@@ -48,6 +50,8 @@ class CentralController(ClassicalNode):
 
             case NetworkManagerMsgType.HEARTBEAT:
                 self.handle_heartbeat(src, msg)
+
+
 
             case _:
                 raise Exception(f'Received unexpected message: {msg.msg_type} from {src}')
@@ -124,8 +128,7 @@ class CentralController(ClassicalNode):
         assert len(scheduled) == len(path)
 
         approved_reservation = Reservation(reservation.initiator, reservation.responder, reservation.start_time,
-                                           reservation.end_time, reservation.memory_size, reservation.fidelity,
-                                           reservation.identity)
+                                           reservation.end_time, reservation.memory_size, reservation.fidelity, reservation.entanglement_number, reservation.identity)
         approved_reservation.path = path
         approved_cpy = copy.deepcopy(approved_reservation)
         for node in path:
