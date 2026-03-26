@@ -3,9 +3,10 @@ from sequence.utils.config_generator import router_name_func, generate_nodes, ge
 import argparse
 import json
 from topology import CentralTopology as Topology
+from pathlib import Path
 
 
-def main(size_x, size_y, memo_size, qc_length, qc_attn, cc_delay, output_dir, output, stop, formalism, node_template, central):
+def main(size_x, size_y, memo_size, qc_length, qc_attn, cc_delay, out, directory, stop, formalism, node_template, central):
     output_dict = {}
     output_dict[Topology.ALL_TEMPLATES] = node_template
 
@@ -16,17 +17,18 @@ def main(size_x, size_y, memo_size, qc_length, qc_attn, cc_delay, output_dir, ou
 
     # generate routers
     router_names = [router_name_func(f'{x}_{y}') for x in range(size_x) for y in range(size_y)]
-    nodes: list[dict] = generate_nodes(router_names, memo_size, node_template)
+    nodes: list[dict] = generate_nodes(router_names, memo_size, 'perfect_router')
     output_dict[Topology.ALL_NODE] = nodes
 
     # generate links
     all_links = []
     for x in range(size_x):
         for y in range(size_y):
-            if x != size_x:
+            if x != size_x-1:
                 all_links.append((router_name_func(f'{x}_{y}'), router_name_func(f'{x+1}_{y}')))
-            if y != size_y:
+            if y != size_y-1:
                 all_links.append((router_name_func(f'{x}_{y}'), router_name_func(f'{x}_{y+1}')))
+    assert len(all_links) == size_x * (size_y - 1) + size_y * (size_x - 1)
 
     # generate cchannels, qchannels, bsm_nodes from links
     cchannels = []
@@ -85,6 +87,29 @@ def main(size_x, size_y, memo_size, qc_length, qc_attn, cc_delay, output_dir, ou
     output_dict[Topology.STOP_TIME] = int(stop * SECOND) if stop != float('inf') else int(1e18)
     output_dict[Topology.FORMALISM] = formalism
 
+    output_dir = Path(directory)
     output_dir.mkdir(exist_ok=True)
-    with open(output_dir / output, 'w') as f:
-        json.dump(output_dict, f)
+    with open(output_dir / out, 'w') as f:
+        json.dump(output_dict, f, indent=4)
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser('GridTopology', 'Generate a JSON for the Grid topology')
+    parser.add_argument('--size_x', '-sx', type=int, help='Number of routers in the x-direction', required=True)
+    parser.add_argument('--size_y', '-sy', type=int, help='Number of routers in the y-direction', required=True)
+    parser.add_argument('--memo_size', '-ms', type=int, help='Number of memories per router', required=True)
+    parser.add_argument('--qc_length', '-ql', type=float, help='Distance of the quantum link between nodes (km)', required=True)
+    parser.add_argument('--qc_attn', '-qa', type=float, help='Attenuation of the link (dB/m)', default=0.0002)
+    parser.add_argument('--cc_delay', '-cd', type=float, help='Const. delay of the classical channel (ms)', default='1')
+    parser.add_argument('--out', '-o', type=str, help='Name of the output file', default='output_grid.json')
+    parser.add_argument('--directory', '-d', type=str, help='Directory to save the output', default='tmp')
+    parser.add_argument('--stop', '-s', type=float, help='Stop time of the simulation (s)', default=float('inf'))
+    parser.add_argument('--formalism', '-f', type=str, help='Formalism of the simulation', default='bell_diagonal')
+    parser.add_argument('--central', action='store_true', help='Enable central flag')
+
+    args = parser.parse_args()
+
+    with open('template.json', 'r') as f:
+        template = json.load(f)
+
+    main(args.size_x, args.size_y, args.memo_size, args.qc_length, args.qc_attn, args.cc_delay,
+         args.out, args.directory, args.stop, args.formalism, template, args.central)
