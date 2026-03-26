@@ -1,0 +1,518 @@
+{
+  "templates": {
+    "perfect_router": {
+      "MemoryArray": {
+        "frequency": 200000000.0,
+        "coherence_time": -1,
+        "efficiency": 1,
+        "fidelity": 1
+      }
+    },
+    "perfect_bsm": {
+      "encoding_type": "single_heralded",
+      "SingleHeraldedBSM": {
+        "detectors": [
+          {
+            "efficiency": 1,
+            "dark_count": 0,
+            "time_resolution": 6,
+            "count_rate": 100000000000.0
+          },
+          {
+            "efficiency": 1,
+            "dark_count": 0,
+            "time_resolution": 6,
+            "count_rate": 100000000000.0
+          }
+        ]
+      }
+    }
+  },
+  "nodes": [
+    {
+      "name": "router_0",
+      "type": "QuantumRouter",
+      "seed": 0,
+      "memo_size": 2,
+      "template": "perfect_router"
+    },
+    {
+      "name": "router_1",
+      "type": "QuantumRouter",
+      "seed": 1,
+      "memo_size": 2,
+      "template": "perfect_router"
+    },
+    {
+      "name": "router_2",
+      "type": "QuantumRouter",
+      "seed": 2,
+      "memo_size": 2,
+      "template": "perfect_router"
+    },
+    {
+      "name": "router_3",
+      "type": "QuantumRouter",
+      "seed": 3,
+      "memo_size": 2,
+      "template": "perfect_router"
+    },
+    {
+      "name": "router_4",
+      "type": "QuantumRouter",
+      "seed": 4,
+      "memo_size": 2,
+      "template": "perfect_router"
+    },
+    {
+      "name": "router_5",
+      "type": "QuantumRouter",
+      "seed": 5,
+      "memo_size": 2,
+      "template": "perfect_router"
+    },
+    {
+      "name": "BSM_0_2",
+      "type": "BSMNode",
+      "seed": 0,
+      "template": "perfect_bsm"
+    },
+    {
+      "name": "BSM_1_2",
+      "type": "BSMNode",
+      "seed": 1,
+      "template": "perfect_bsm"
+    },
+    {
+      "name": "BSM_2_3",
+      "type": "BSMNode",
+      "seed": 2,
+      "template": "perfect_bsm"
+    },
+    {
+      "name": "BSM_3_4",
+      "type": "BSMNode",
+      "seed": 3,
+      "template": "perfect_bsm"
+    },
+    {
+      "name": "BSM_3_5",
+      "type": "BSMNode",
+      "seed": 4,
+      "template": "perfect_bsm"
+    },
+    {
+      "name": "central",
+      "type": "Controller",
+      "seed": 0
+    }
+  ],
+  "qchannels": [
+    {
+      "source": "router_0",
+      "destination": "BSM_0_2",
+      "distance": 5000.0,
+      "attenuation": 0.0002
+    },
+    {
+      "source": "router_2",
+      "destination": "BSM_0_2",
+      "distance": 5000.0,
+      "attenuation": 0.0002
+    },
+    {
+      "source": "router_1",
+      "destination": "BSM_1_2",
+      "distance": 5000.0,
+      "attenuation": 0.0002
+    },
+    {
+      "source": "router_2",
+      "destination": "BSM_1_2",
+      "distance": 5000.0,
+      "attenuation": 0.0002
+    },
+    {
+      "source": "router_2",
+      "destination": "BSM_2_3",
+      "distance": 5000.0,
+      "attenuation": 0.0002
+    },
+    {
+      "source": "router_3",
+      "destination": "BSM_2_3",
+      "distance": 5000.0,
+      "attenuation": 0.0002
+    },
+    {
+      "source": "router_3",
+      "destination": "BSM_3_4",
+      "distance": 5000.0,
+      "attenuation": 0.0002
+    },
+    {
+      "source": "router_4",
+      "destination": "BSM_3_4",
+      "distance": 5000.0,
+      "attenuation": 0.0002
+    },
+    {
+      "source": "router_3",
+      "destination": "BSM_3_5",
+      "distance": 5000.0,
+      "attenuation": 0.0002
+    },
+    {
+      "source": "router_5",
+      "destination": "BSM_3_5",
+      "distance": 5000.0,
+      "attenuation": 0.0002
+    }
+  ],
+  "cchannels": [
+    {
+      "source": "router_0",
+      "destination": "BSM_0_2",
+      "distance": 5000.0,
+      "delay": 1000000000.0
+    },
+    {
+      "source": "router_2",
+      "destination": "BSM_0_2",
+      "distance": 5000.0,
+      "delay": 1000000000.0
+    },
+    {
+      "source": "BSM_0_2",
+      "destination": "router_0",
+      "distance": 5000.0,
+      "delay": 1000000000.0
+    },
+    {
+      "source": "BSM_0_2",
+      "destination": "router_2",
+      "distance": 5000.0,
+      "delay": 1000000000.0
+    },
+    {
+      "source": "router_1",
+      "destination": "BSM_1_2",
+      "distance": 5000.0,
+      "delay": 1000000000.0
+    },
+    {
+      "source": "router_2",
+      "destination": "BSM_1_2",
+      "distance": 5000.0,
+      "delay": 1000000000.0
+    },
+    {
+      "source": "BSM_1_2",
+      "destination": "router_1",
+      "distance": 5000.0,
+      "delay": 1000000000.0
+    },
+    {
+      "source": "BSM_1_2",
+      "destination": "router_2",
+      "distance": 5000.0,
+      "delay": 1000000000.0
+    },
+    {
+      "source": "router_2",
+      "destination": "BSM_2_3",
+      "distance": 5000.0,
+      "delay": 1000000000.0
+    },
+    {
+      "source": "router_3",
+      "destination": "BSM_2_3",
+      "distance": 5000.0,
+      "delay": 1000000000.0
+    },
+    {
+      "source": "BSM_2_3",
+      "destination": "router_2",
+      "distance": 5000.0,
+      "delay": 1000000000.0
+    },
+    {
+      "source": "BSM_2_3",
+      "destination": "router_3",
+      "distance": 5000.0,
+      "delay": 1000000000.0
+    },
+    {
+      "source": "router_3",
+      "destination": "BSM_3_4",
+      "distance": 5000.0,
+      "delay": 1000000000.0
+    },
+    {
+      "source": "router_4",
+      "destination": "BSM_3_4",
+      "distance": 5000.0,
+      "delay": 1000000000.0
+    },
+    {
+      "source": "BSM_3_4",
+      "destination": "router_3",
+      "distance": 5000.0,
+      "delay": 1000000000.0
+    },
+    {
+      "source": "BSM_3_4",
+      "destination": "router_4",
+      "distance": 5000.0,
+      "delay": 1000000000.0
+    },
+    {
+      "source": "router_3",
+      "destination": "BSM_3_5",
+      "distance": 5000.0,
+      "delay": 1000000000.0
+    },
+    {
+      "source": "router_5",
+      "destination": "BSM_3_5",
+      "distance": 5000.0,
+      "delay": 1000000000.0
+    },
+    {
+      "source": "BSM_3_5",
+      "destination": "router_3",
+      "distance": 5000.0,
+      "delay": 1000000000.0
+    },
+    {
+      "source": "BSM_3_5",
+      "destination": "router_5",
+      "distance": 5000.0,
+      "delay": 1000000000.0
+    },
+    {
+      "source": "router_0",
+      "destination": "central",
+      "distance": 10000.0,
+      "delay": 1000000000.0
+    },
+    {
+      "source": "central",
+      "destination": "router_0",
+      "distance": 10000.0,
+      "delay": 1000000000.0
+    },
+    {
+      "source": "router_1",
+      "destination": "central",
+      "distance": 10000.0,
+      "delay": 1000000000.0
+    },
+    {
+      "source": "central",
+      "destination": "router_1",
+      "distance": 10000.0,
+      "delay": 1000000000.0
+    },
+    {
+      "source": "router_2",
+      "destination": "central",
+      "distance": 10000.0,
+      "delay": 1000000000.0
+    },
+    {
+      "source": "central",
+      "destination": "router_2",
+      "distance": 10000.0,
+      "delay": 1000000000.0
+    },
+    {
+      "source": "router_3",
+      "destination": "central",
+      "distance": 10000.0,
+      "delay": 1000000000.0
+    },
+    {
+      "source": "central",
+      "destination": "router_3",
+      "distance": 10000.0,
+      "delay": 1000000000.0
+    },
+    {
+      "source": "router_4",
+      "destination": "central",
+      "distance": 10000.0,
+      "delay": 1000000000.0
+    },
+    {
+      "source": "central",
+      "destination": "router_4",
+      "distance": 10000.0,
+      "delay": 1000000000.0
+    },
+    {
+      "source": "router_5",
+      "destination": "central",
+      "distance": 10000.0,
+      "delay": 1000000000.0
+    },
+    {
+      "source": "central",
+      "destination": "router_5",
+      "distance": 10000.0,
+      "delay": 1000000000.0
+    },
+    {
+      "source": "router_0",
+      "destination": "router_1",
+      "delay": 1000000000
+    },
+    {
+      "source": "router_0",
+      "destination": "router_2",
+      "delay": 1000000000
+    },
+    {
+      "source": "router_0",
+      "destination": "router_3",
+      "delay": 1000000000
+    },
+    {
+      "source": "router_0",
+      "destination": "router_4",
+      "delay": 1000000000
+    },
+    {
+      "source": "router_0",
+      "destination": "router_5",
+      "delay": 1000000000
+    },
+    {
+      "source": "router_1",
+      "destination": "router_0",
+      "delay": 1000000000
+    },
+    {
+      "source": "router_1",
+      "destination": "router_2",
+      "delay": 1000000000
+    },
+    {
+      "source": "router_1",
+      "destination": "router_3",
+      "delay": 1000000000
+    },
+    {
+      "source": "router_1",
+      "destination": "router_4",
+      "delay": 1000000000
+    },
+    {
+      "source": "router_1",
+      "destination": "router_5",
+      "delay": 1000000000
+    },
+    {
+      "source": "router_2",
+      "destination": "router_0",
+      "delay": 1000000000
+    },
+    {
+      "source": "router_2",
+      "destination": "router_1",
+      "delay": 1000000000
+    },
+    {
+      "source": "router_2",
+      "destination": "router_3",
+      "delay": 1000000000
+    },
+    {
+      "source": "router_2",
+      "destination": "router_4",
+      "delay": 1000000000
+    },
+    {
+      "source": "router_2",
+      "destination": "router_5",
+      "delay": 1000000000
+    },
+    {
+      "source": "router_3",
+      "destination": "router_0",
+      "delay": 1000000000
+    },
+    {
+      "source": "router_3",
+      "destination": "router_1",
+      "delay": 1000000000
+    },
+    {
+      "source": "router_3",
+      "destination": "router_2",
+      "delay": 1000000000
+    },
+    {
+      "source": "router_3",
+      "destination": "router_4",
+      "delay": 1000000000
+    },
+    {
+      "source": "router_3",
+      "destination": "router_5",
+      "delay": 1000000000
+    },
+    {
+      "source": "router_4",
+      "destination": "router_0",
+      "delay": 1000000000
+    },
+    {
+      "source": "router_4",
+      "destination": "router_1",
+      "delay": 1000000000
+    },
+    {
+      "source": "router_4",
+      "destination": "router_2",
+      "delay": 1000000000
+    },
+    {
+      "source": "router_4",
+      "destination": "router_3",
+      "delay": 1000000000
+    },
+    {
+      "source": "router_4",
+      "destination": "router_5",
+      "delay": 1000000000
+    },
+    {
+      "source": "router_5",
+      "destination": "router_0",
+      "delay": 1000000000
+    },
+    {
+      "source": "router_5",
+      "destination": "router_1",
+      "delay": 1000000000
+    },
+    {
+      "source": "router_5",
+      "destination": "router_2",
+      "delay": 1000000000
+    },
+    {
+      "source": "router_5",
+      "destination": "router_3",
+      "delay": 1000000000
+    },
+    {
+      "source": "router_5",
+      "destination": "router_4",
+      "delay": 1000000000
+    }
+  ],
+  "stop_time": 1000000000000000000,
+  "formalism": "bell_diagonal"
+}
