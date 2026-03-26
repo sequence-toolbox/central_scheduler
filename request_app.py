@@ -92,5 +92,6 @@ class RequestAppTimeToServe(RequestApp):
         tts = []
         for reservation, timestamps in self.success_timestamps.items():
             if timestamps:
-                tts.append((reservation.initiator, reservation.responder, reservation.start_time, len(timestamps), timestamps[0]))
+                request_time = reservation.start_time - 1e10 # This is the delay
+                tts.append((reservation.initiator, reservation.responder, reservation.start_time, len(timestamps), timestamps[0] - request_time))
         return tts
