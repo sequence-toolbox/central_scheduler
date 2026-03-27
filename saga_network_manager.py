@@ -9,7 +9,7 @@ from sequence.topology.node import QuantumRouter
 from sequence.utils import log
 from message_types import NetworkManagerMsgType
 
-HEARTBEAT_INTERVAL = 5e12  # ps
+HEARTBEAT_INTERVAL = 1e10  # ps
 
 type PayloadType = tuple[Reservation, list[MemoryTimeCard]]
 
@@ -60,8 +60,8 @@ class SagaNetworkManager(NetworkManager):
             case _:
                 raise Exception(f'Received unexpected message {msg.msg_type} from {src}')
 
-    def request(self, responder, start_time, end_time, memory_size, target_fidelity, entanglement_number=1, identity=0):
-        """When we get a request from the application, forward it to the central controller"""
+    """def request(self, responder, start_time, end_time, memory_size, target_fidelity, entanglement_number=1, identity=0):
+        
         res = Reservation(self.owner.name, responder, start_time, end_time, memory_size, target_fidelity,
                           entanglement_number, identity)
         log.logger.info(f'Got reservation request: {res}')
@@ -69,7 +69,11 @@ class SagaNetworkManager(NetworkManager):
         payload: PayloadType = (res, timecards)
         out_msg = NetworkManagerMessage(NetworkManagerMsgType.REQUEST, 'central', payload)
 
-        self.push('central', out_msg)
+        self.push('central', out_msg)"""
+
+    def request(self, responder, start_time, end_time, memory_size, target_fidelity, entanglement_number=1, identity=0):
+        pass
+
 
     def heartbeat(self):
         """Periodically push the timecards to the central controller. Provides heartbeat functionality."""

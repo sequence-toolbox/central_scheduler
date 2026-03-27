@@ -33,7 +33,7 @@ class TrafficMatrix:
         np.random.seed(seed)
 
         requests_queue = []
-        curr_time = 0.01 # in seconds
+        curr_time = 0.1 # in seconds
         for request_id in range(n_requests):
             index = bisect_left(prob_cdf, np.random.uniform(0,1))
             index = min(index, len(src_dst) - 1)
@@ -44,6 +44,6 @@ class TrafficMatrix:
                        round(start_time*SECOND), round(end_time*SECOND),
                        memo_size, fidelity, entanglement_number)
             requests_queue.append(request)
-            curr_time = end_time + 0.01
+            curr_time = end_time + 0.1
             #curr_time += 0.08
         return requests_queue

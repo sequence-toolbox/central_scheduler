@@ -1,9 +1,10 @@
 import copy
-import pickle
 from typing import cast
 
 from networkx import dijkstra_path
 from networkx.classes import Graph
+from sequence.kernel.event import Event
+from sequence.kernel.process import Process
 from sequence.kernel.timeline import Timeline
 from sequence.message import Message
 from sequence.network_management.memory_timecard import MemoryTimeCard
@@ -11,6 +12,7 @@ from sequence.network_management.network_manager import NetworkManagerMessage
 from sequence.network_management.reservation import Reservation
 from sequence.topology.node import ClassicalNode
 from sequence.utils import log
+from heapq import heappush, heappop
 
 from message_types import NetworkManagerMsgType
 
@@ -28,34 +30,40 @@ class CentralController(ClassicalNode):
         super().__init__(name, timeline)
         self.graph: Graph | None = None
         self.network_timecards: dict[str, list[MemoryTimeCard]] = {}
+        self.request_queue = []
+
+    def start(self, request_queue):
+        for traffic_request in request_queue:
+            id, src_name, dst_name, start_time, end_time, memo_size, fidelity, entanglement_number = traffic_request
+            reservation = Reservation(src_name, dst_name, start_time, end_time, memo_size, fidelity,
+                          entanglement_number, id)
+
+            request = (reservation.priority, reservation)
+            heappush(self.request_queue, request)
+
+        self.process_queue()
+
+    def process_queue(self):
+        for i in range(len(self.request_queue)):
+            request = heappop(self.request_queue)
+            reservation: Reservation = request[1]
+            process = Process(self, 'handle_request', [reservation])
+            event = Event(reservation.start_time - 5e10, process)
+            self.timeline.schedule(event)
+            #self.handle_request(request)
+            log.logger.info(f'({i}) Processing request: {request},')
 
 
     def receive_message(self, src: str, msg: Message) -> None:
         msg = copy.deepcopy(msg)
+        rx_time = self.timeline.now()
         match msg.msg_type:
-            case NetworkManagerMsgType.REQUEST: # REQUEST ONLY COMES FROM INITIATORS
-                # Validate, update timecards, then handle
-                reservation, timecards = cast(PayloadType, msg.payload)
-                log.logger.info(f'Received entanglement request from {src} with {reservation}')
-                if self.timeline.now() >= reservation.start_time:
-                    raise Exception(f'Reservation scheduled in the past. {self.timeline.now() - reservation.start_time}s ago.')
-
-                if reservation.initiator != src:
-                    raise Exception(f'Received unexpected REQUEST from {src} with initiator {reservation.initiator}')
-                elif reservation.initiator == reservation.responder:
-                    raise Exception(f'Invalid reservation, initiator is the responder.')
-
-                self.network_timecards[src] = timecards # Deep copy on request ingress
-                self.handle_request(src, reservation)
-
             case NetworkManagerMsgType.HEARTBEAT:
+                log.logger.debug(f'Received heartbeat from {src}')
                 self.handle_heartbeat(src, msg)
-
-
 
             case _:
                 raise Exception(f'Received unexpected message: {msg.msg_type} from {src}')
-
 
     def _schedule(self, node: str, reservation: Reservation) -> bool:
         """Method to attempt a reservation request. If an attempt succeeded, return True; otherwise, return False.
@@ -77,9 +85,11 @@ class CentralController(ClassicalNode):
                 counter -= 1
                 timecards.append(timecard)
             if counter == 0:  # attempt reservation succeeded: enough memory (timecard)
+                log.logger.info(f'Schedule reservation attempt on node {node} succeeded: {reservation}')
                 break
 
         if counter > 0:  # attempt reservation failed: not enough memory (timecard)
+            log.logger.info(f'Schedule reservation attempt on node {node} failed: {reservation}')
             for timecard in timecards:
                 timecard.remove(reservation)  # Mutate the timecard
             return False
@@ -107,7 +117,7 @@ class CentralController(ClassicalNode):
             timecard.remove(reservation)
 
 
-    def handle_request(self, src: str, reservation: Reservation) -> None:
+    def handle_request(self, reservation: Reservation) -> None:
         if reservation.path:
             raise Exception(f'Received unexpected reservation with path: {reservation.path}')
 
@@ -122,7 +132,7 @@ class CentralController(ClassicalNode):
             else:
                 for prior in scheduled:
                     self._rollback(prior, reservation)
-                self._send_reject(src, reservation)
+                #self._send_reject(src, reservation)
                 return
 
         assert len(scheduled) == len(path)

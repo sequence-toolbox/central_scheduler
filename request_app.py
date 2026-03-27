@@ -103,13 +103,12 @@ class RequestAppTimeToServe(RequestApp):
                 log.logger.info(f"Node {self.node.name} successfully generated entanglement. This is {len(self.entanglement_timestamps[reservation])}")
                 self.node.resource_manager.update(None, info.memory, "RAW")
 
-
     def get_tts(self):
         """Gets the time to serve reservation from request to first pair"""
         tts = []
         for reservation, timestamps in self.entanglement_timestamps.items():
             if timestamps:
-                request_time = reservation.start_time - 1e10 # This is the delay
+                request_time = reservation.start_time
                 tts.append((reservation.initiator, reservation.responder, reservation.start_time, len(self.entanglement_timestamps), timestamps[0]-request_time))
         return tts
 
@@ -118,8 +117,7 @@ class RequestAppTimeToServe(RequestApp):
         schedule = []
         for reservation, timestamps in self.success_timestamps.items():
             if timestamps:
-                request_time = reservation.start_time - 1e10 # This is the delay
-                schedule.append((reservation.initiator, reservation.responder, reservation.start_time, timestamps - request_time, len(reservation.path)))
+                schedule.append((reservation.initiator, reservation.responder, reservation.start_time, timestamps, len(reservation.path)))
         return schedule
 
     def remove_memo_reservation_map(self, index: int) -> None:
