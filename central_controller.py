@@ -99,7 +99,7 @@ class CentralController(ClassicalNode):
     def _send_reject(self, src, reservation: Reservation) -> None:
         timecard = self.network_timecards.get(reservation.initiator)
         payload = (reservation, timecard)
-        reject_request_msg = NetworkManagerMessage(NetworkManagerMsgType.REJECT, receiver=src, payload=payload)
+        reject_request_msg = NetworkManagerMessage(NetworkManagerMsgType.REJECT, receiver='network_manager', payload=payload)
         self.send_message(reservation.initiator, reject_request_msg)
 
     def _rollback(self, node: str, reservation: Reservation) -> None:
