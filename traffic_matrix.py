@@ -45,4 +45,5 @@ class TrafficMatrix:
                        memo_size, fidelity, entanglement_number)
             requests_queue.append(request)
             curr_time = end_time + 0.01
+            #curr_time += 0.08
         return requests_queue

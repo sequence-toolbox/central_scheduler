@@ -37,12 +37,29 @@ class RequestAppTimeToServe(RequestApp):
     def __init__(self, node: QuantumRouter):
         super().__init__(node)
         self.entanglement_timestamps = defaultdict(list)
-        self.success_timestamps = defaultdict(list)
+        self.success_timestamps = {}
+        self.rejections = []
 
     def get_reservation_result(self, reservation: Reservation, result: bool) -> None:
+        """Method to receive reservation result from network manager.
+
+        The initiator will call this method once received a response from the responder.
+
+        Args:
+            reservation (Reservation): reservation that has been completed.
+            result (bool): result of the request (approved/rejected).
+
+        Side Effects:
+            May schedule a start/retry event based on reservation result.
+        """
+        self.reservation_result = result
         if result:
-            self.success_timestamps[reservation].append(self.node.timeline.now())
-        super().get_reservation_result(reservation, result)
+            self.success_timestamps[reservation] = self.node.timeline.now()
+            self.schedule_reservation(reservation)
+            log.logger.info(f"{self.node.name}, reservation successful: {reservation}")
+        else:
+            self.rejections.append((reservation.initiator, reservation.responder, reservation.start_time, self.node.timeline.now(), reservation.identity))
+            log.logger.info(f"{self.node.name}, reservation failed: {reservation}")
 
 
     def start(self, responder: str, start_t: int, end_t: int, memo_size: int, fidelity: float, entanglement_number: int = 1, id: int = 0):
@@ -88,10 +105,35 @@ class RequestAppTimeToServe(RequestApp):
 
 
     def get_tts(self):
-        """Gets the time from reservation start to fufullment of the reservation"""
+        """Gets the time to serve reservation from request to first pair"""
         tts = []
+        for reservation, timestamps in self.entanglement_timestamps.items():
+            if timestamps:
+                request_time = reservation.start_time - 1e10 # This is the delay
+                tts.append((reservation.initiator, reservation.responder, reservation.start_time, len(self.entanglement_timestamps), timestamps[0]-request_time))
+        return tts
+
+    def get_schedule_time(self):
+        """Gets the time to schedule a reservation"""
+        schedule = []
         for reservation, timestamps in self.success_timestamps.items():
             if timestamps:
                 request_time = reservation.start_time - 1e10 # This is the delay
-                tts.append((reservation.initiator, reservation.responder, reservation.start_time, len(timestamps), timestamps[0] - request_time))
-        return tts
+                schedule.append((reservation.initiator, reservation.responder, reservation.start_time, timestamps - request_time, len(reservation.path)))
+        return schedule
+
+    def remove_memo_reservation_map(self, index: int) -> None:
+        """Function to remove mapping from self.memo_to_reservation.
+
+        When a reservation ends, it should be removed from mapping by this method.
+
+        Args:
+            index (int): The memory index to remove.
+        """
+        try:
+            self.memo_to_reservation.pop(index)
+        except KeyError as e:
+            raise KeyError(f'Something is wrong with removing mapping to memo {e}. {self.memo_to_reservation}')
+
+    def get_rejections(self):
+        return self.rejections
