@@ -100,6 +100,15 @@ class ConsumeApp:
         """
         self.memo_to_reservation.pop(index)
 
+    def expire_as_initiator(self, reservation: Reservation):
+        for node in reservation.path:
+            if node == reservation.initiator:
+                self.node.resource_manager.expire_rules_by_reservation(reservation)
+            elif node == reservation.responder:
+                continue
+            else:
+                self.node.resource_manager.expire_remote_rules(node, reservation)
+
     def get_memory(self, info: MemoryInfo) -> None:
         """Method to receive entangled memories.
 
@@ -120,12 +129,16 @@ class ConsumeApp:
         if info.index in self.memo_to_reservation:
             reservation = self.memo_to_reservation[info.index]
             if info.remote_node == reservation.initiator and info.fidelity >= reservation.fidelity:
+                self.entanglement_timestamps[reservation].append(self.node.timeline.now())
                 self.node.resource_manager.update(None, info.memory, "RAW")
+                if len(self.entanglement_timestamps[reservation]) == reservation.entanglement_number:
+                    self.node.resource_manager.expire_rules_by_reservation(reservation)
             elif info.remote_node == reservation.responder and info.fidelity >= reservation.fidelity:
                 self.entanglement_timestamps[reservation].append(self.node.timeline.now())
                 log.logger.info(f'{self.node.name} generated entanglement: PAIR #: {len(self.entanglement_timestamps[reservation])}')
-
                 self.node.resource_manager.update(None, info.memory, "RAW")
+                if len(self.entanglement_timestamps[reservation]) == reservation.entanglement_number:
+                    self.expire_as_initiator(reservation)
 
     def get_throughput(self) -> float:
         return self.memory_counter / (self.end_t - self.start_t) * 1e12
@@ -157,11 +170,15 @@ class ConsumeApp:
     def __str__(self) -> str:
         return self.name
 
-    def get_tts(self):
-        """Gets the time to serve reservation from request to first pair"""
-        tts = []
+
+    def get_app_data(self):
+        throughputs = []
         for reservation, timestamps in self.entanglement_timestamps.items():
             if timestamps:
-                request_time = reservation.start_time
-                tts.append((reservation.initiator, reservation.responder, reservation.start_time, len(self.entanglement_timestamps), timestamps[0]-request_time))
-        return tts
+                served_pairs = len(timestamps)
+                throughput = len(timestamps) / (reservation.end_time - reservation.start_time) * 1e12
+                completion_time = timestamps[-1]
+                reserved_time = reservation.end_time - reservation.start_time
+                fulfilled = len(timestamps) == reservation.entanglement_number
+                throughputs.append([self.node.name, reservation.identity, reservation.initiator, reservation.responder, reservation.priority, reservation.start_time, reservation.end_time, reserved_time, reservation.entanglement_number, served_pairs, throughput, completion_time, fulfilled])
+        return throughputs

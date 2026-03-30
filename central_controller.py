@@ -31,32 +31,98 @@ class CentralController(ClassicalNode):
         self.graph: Graph | None = None
         self.network_timecards: dict[str, list[MemoryTimeCard]] = {}
         self.request_queue = []
+        self.rejected_reservations = {}
 
     def start(self, request_queue):
         for traffic_request in request_queue:
-            id, src_name, dst_name, start_time, end_time, memo_size, fidelity, entanglement_number = traffic_request
+            id, src_name, dst_name, start_time, end_time, memo_size, fidelity, entanglement_number, priority = traffic_request
             reservation = Reservation(src_name, dst_name, start_time, end_time, memo_size, fidelity,
-                          entanglement_number, id)
+                          entanglement_number, id, priority)
 
-            request = (reservation.priority, reservation)
+            request = (reservation.start_time, reservation.priority, reservation)
             heappush(self.request_queue, request)
 
         self.process_queue()
 
     def process_queue(self):
-        for i in range(len(self.request_queue)):
-            request = heappop(self.request_queue)
-            reservation: Reservation = request[1]
-            process = Process(self, 'handle_request', [reservation])
+        approved = []
+
+        while self.request_queue:
+            request: tuple[int, int, Reservation] = heappop(self.request_queue)
+            _, _, reservation = request
+            result = self.schedule_reservation(reservation)
+            if result:
+                approved.append(result)
+
+        for reservation in approved:
+            process = Process(self, 'send_approval', [reservation])
             event = Event(reservation.start_time - 5e10, process)
             self.timeline.schedule(event)
-            #self.handle_request(request)
-            log.logger.info(f'({i}) Processing request: {request},')
+            log.logger.info(f'Sending approvals for reservation {reservation}')
+
+
+    def schedule_reservation(self, reservation: Reservation) -> None | Reservation:
+        """
+        Attempts to schedule a reservation.
+        Returns None if scheduling fails. Return the approved reservation with path appended if succeeded.
+        """
+        if reservation.path:
+            raise Exception(f'Received unexpected reservation with path: {reservation.path}')
+
+        # Generate a path
+        path = self.generate_path(reservation)
+
+        # Schedule all nodes in the path
+        scheduled = []
+        for node in path:
+            if self._schedule(node, reservation):
+                scheduled.append(node)
+            else:
+                for prior in scheduled:
+                    self._rollback(prior, reservation)
+                self.requeue(reservation)
+                return None
+
+        assert len(scheduled) == len(path)
+
+        approved_reservation = Reservation(reservation.initiator, reservation.responder, reservation.start_time,
+                                           reservation.end_time, reservation.memory_size, reservation.fidelity, reservation.entanglement_number, reservation.identity, reservation.priority)
+        approved_reservation.path = path
+        approved_cpy = copy.deepcopy(approved_reservation)
+        return approved_cpy
+
+
+    def send_approval(self, reservation: Reservation) -> None:
+        """
+        Scheduled by process_queue. Send approvals to all nodes in the chain.
+        """
+        for node in reservation.path:
+            payload = (reservation, self.network_timecards[node])
+            if node == reservation.initiator:
+                outbound_msg = NetworkManagerMessage(NetworkManagerMsgType.APPROVE, receiver='network_manager', payload=payload)
+            else:
+                outbound_msg = NetworkManagerMessage(NetworkManagerMsgType.INFORM, receiver='network_manager', payload=payload)
+            self.send_message(node, outbound_msg)
+
+
+    def requeue(self, reservation: Reservation) -> None:
+        log.logger.info(f'Rejected Reservation: {reservation}. Re-queueing...')
+
+        retry_count = self.rejected_reservations.get(reservation.identity, 0)
+        self.rejected_reservations[reservation.identity] = retry_count + 1
+
+        backoff_delay = min((2 ** retry_count)*1e12, self.timeline.stop_time)
+        reservation.start_time = reservation.start_time + backoff_delay
+        reservation.end_time = reservation.end_time + backoff_delay
+
+        if reservation.path:
+            raise Exception('Path should be empty')
+
+        heappush(self.request_queue, (reservation.start_time, reservation.priority, reservation))
 
 
     def receive_message(self, src: str, msg: Message) -> None:
         msg = copy.deepcopy(msg)
-        rx_time = self.timeline.now()
         match msg.msg_type:
             case NetworkManagerMsgType.HEARTBEAT:
                 log.logger.debug(f'Received heartbeat from {src}')
@@ -106,53 +172,17 @@ class CentralController(ClassicalNode):
             path = dijkstra_path(self.graph, dst, src)[::-1]
         return path
 
-    def _send_reject(self, src, reservation: Reservation) -> None:
-        timecard = self.network_timecards.get(reservation.initiator)
-        payload = (reservation, timecard)
-        reject_request_msg = NetworkManagerMessage(NetworkManagerMsgType.REJECT, receiver='network_manager', payload=payload)
-        self.send_message(reservation.initiator, reject_request_msg)
 
     def _rollback(self, node: str, reservation: Reservation) -> None:
         for timecard in self.network_timecards[node]:
             timecard.remove(reservation)
 
 
-    def handle_request(self, reservation: Reservation) -> None:
-        if reservation.path:
-            raise Exception(f'Received unexpected reservation with path: {reservation.path}')
-
-        # Generate a path
-        path = self.generate_path(reservation)
-
-        # Schedule all nodes in the path
-        scheduled = []
-        for node in path:
-            if self._schedule(node, reservation):
-                scheduled.append(node)
-            else:
-                for prior in scheduled:
-                    self._rollback(prior, reservation)
-                #self._send_reject(src, reservation)
-                return
-
-        assert len(scheduled) == len(path)
-
-        approved_reservation = Reservation(reservation.initiator, reservation.responder, reservation.start_time,
-                                           reservation.end_time, reservation.memory_size, reservation.fidelity, reservation.entanglement_number, reservation.identity)
-        approved_reservation.path = path
-        approved_cpy = copy.deepcopy(approved_reservation)
-        for node in path:
-            payload = (approved_cpy, self.network_timecards[node])
-            if node == reservation.initiator:
-                outbound_msg = NetworkManagerMessage(NetworkManagerMsgType.APPROVE, receiver='network_manager', payload=payload)
-            else:
-                outbound_msg = NetworkManagerMessage(NetworkManagerMsgType.INFORM, receiver='network_manager', payload=payload)
-            self.send_message(node, outbound_msg)
-
 
     def handle_heartbeat(self, src: str, msg) -> None:
         timecards: HeartbeatType = msg.payload
         self.network_timecards[src] = timecards
 
+    def get_rejected(self) -> list[tuple[int, int]]:
 
-
+        return [(identity, count) for identity, count in self.rejected_reservations.items()]

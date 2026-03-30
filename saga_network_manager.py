@@ -9,8 +9,6 @@ from sequence.topology.node import QuantumRouter
 from sequence.utils import log
 from message_types import NetworkManagerMsgType
 
-HEARTBEAT_INTERVAL = 1e10  # ps
-
 type PayloadType = tuple[Reservation, list[MemoryTimeCard]]
 
 
@@ -23,11 +21,6 @@ class SagaNetworkManager(NetworkManager):
     def init(self):
         self.heartbeat()
 
-    def _schedule_heartbeat(self):
-        proc = Process(self, 'heartbeat', [])
-        event = Event(self.owner.timeline.now() + HEARTBEAT_INTERVAL, proc, self.owner.timeline.schedule_counter)
-        self.owner.timeline.schedule(event)
-
     def received_message(self, src: str, msg: NetworkManagerMessage):
         """We expect a path in the reservation here."""
         if src != 'central':  # Ensure that only central sent the message
@@ -35,6 +28,7 @@ class SagaNetworkManager(NetworkManager):
         log.logger.info(f'{self.owner.name} network manager received message from {src}: {msg}')
         match msg.msg_type:
             case NetworkManagerMsgType.APPROVE:  # Initiator got approval
+                log.logger.info(f'{self.owner.name} got approval with timecards')
                 reservation, timecards = cast(PayloadType, msg.payload)
                 self.timecards = timecards
                 self.generate_rules(reservation)  # Trigger rule generation with the RM
@@ -42,6 +36,7 @@ class SagaNetworkManager(NetworkManager):
                     self.owner.get_reservation_result(reservation, True)  # Deliver the result to the Node
 
             case NetworkManagerMsgType.INFORM:  # Responder got told to fulfill a request
+                log.logger.info(f'{self.owner.name} got inform with timecards')
                 reservation, timecards = cast(PayloadType, msg.payload)
                 self.timecards = timecards
                 self.generate_rules(reservation)
@@ -60,25 +55,14 @@ class SagaNetworkManager(NetworkManager):
             case _:
                 raise Exception(f'Received unexpected message {msg.msg_type} from {src}')
 
-    """def request(self, responder, start_time, end_time, memory_size, target_fidelity, entanglement_number=1, identity=0):
-        
-        res = Reservation(self.owner.name, responder, start_time, end_time, memory_size, target_fidelity,
-                          entanglement_number, identity)
-        log.logger.info(f'Got reservation request: {res}')
-        timecards: list[MemoryTimeCard] = self.get_timecards()
-        payload: PayloadType = (res, timecards)
-        out_msg = NetworkManagerMessage(NetworkManagerMsgType.REQUEST, 'central', payload)
-
-        self.push('central', out_msg)"""
 
     def request(self, responder, start_time, end_time, memory_size, target_fidelity, entanglement_number=1, identity=0):
         pass
 
 
     def heartbeat(self):
-        """Periodically push the timecards to the central controller. Provides heartbeat functionality."""
+        """Push the timecards to the central controller. Provides heartbeat functionality."""
         timecards = self.get_timecards()
         heartbeat = NetworkManagerMessage(NetworkManagerMsgType.HEARTBEAT, 'central', timecards)
         self.push('central', heartbeat)
-        self._schedule_heartbeat()
 

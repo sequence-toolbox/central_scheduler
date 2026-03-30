@@ -1,7 +1,6 @@
 from central_controller import CentralController
 import json
 
-from networkx import config
 import matplotlib.pyplot as plt
 import pandas as pd
 import numpy as np
@@ -11,7 +10,6 @@ from sequence.utils import log
 from consumption_app import ConsumeApp
 
 from traffic_matrix import TrafficMatrix
-from sequence.topology.router_net_topo import RouterNetTopo
 from sequence.entanglement_management.swapping import EntanglementSwappingA, EntanglementSwappingB
 from sequence.entanglement_management.generation import EntanglementGenerationB, EntanglementGenerationA
 from sequence.constants import BELL_DIAGONAL_STATE_FORMALISM, SINGLE_HERALDED
@@ -19,7 +17,6 @@ from sequence.kernel.quantum_manager import QuantumManager as qm
 from sequence.network_management.network_manager import NetworkManager as nm
 from sequence.kernel.process import Process
 from sequence.kernel.event import Event
-from request_app import RequestAppTimeToServe
 from topology import CentralTopology
 from saga_network_manager import SagaNetworkManager
 
@@ -39,10 +36,7 @@ def run_simulation(nm_type, request_queue, config_file, logging=False):
     nm.set_global_type(nm_type)
     print(f'Running: {nm.get_global_type()}')
 
-    if nm_type == 'saga':
-        topo = CentralTopology(f'config/{config_file}_saga.json')
-    else:
-        topo = RouterNetTopo(f'config/{config_file}_distributed.json')
+    topo = CentralTopology(f'config/{config_file}_saga.json')
 
     qm.set_global_manager_formalism(BELL_DIAGONAL_STATE_FORMALISM)
     tl = topo.get_timeline()
@@ -59,8 +53,8 @@ def run_simulation(nm_type, request_queue, config_file, logging=False):
 
     if logging:
         log.set_logger(__name__, tl, f'output_{nm_type}.log')
-        log.set_logger_level('DEBUG')
-        for x in ['timeline', 'saga_network_manager', 'network_manager', 'central_controller', 'consumption_app', 'resource_manager']:
+        log.set_logger_level('INFO')
+        for x in ['timeline', 'saga_network_manager', 'network_manager', 'central_controller', 'consumption_app', 'resource_manager', 'single_heralded', 'swapping', 'swapping_bds']:
             log.track_module(x)
     tl.stop_time = 50e12
     tl.init()
@@ -72,16 +66,27 @@ def run_simulation(nm_type, request_queue, config_file, logging=False):
 
 
     tl.run()
-    tts_results = []
-    schedule_time_results = []
+    results = []
     for name, app in name_to_apps.items():
-        for initiator, responder, start_time, end_time, time_to_serve in app.get_tts():
-            tts_results.append({'initiator': initiator, 'responder': responder, 'pair': f'({initiator},{responder})',
-                            'start_time': start_time, 'end_time': end_time, 'tts': time_to_serve})
+        result = app.get_app_data()
+        if result:
+            for node, identity, initiator, responder, priority, start_time, end_time, reserved_time, requested_pairs, served_pairs, throughput, completion_time, fulfilled in result:
+                results.append({'node': node, 'identity': identity, 'initiator': initiator, 'responder': responder, 'priority': priority,
+                                'start_time': start_time, 'end_time': end_time, 'reserved_time': reserved_time, 'requested_pairs': requested_pairs, 'served_pairs': served_pairs, 'throughput': throughput, 'completion_time': completion_time, 'fulfilled': fulfilled})
 
-    df = pd.DataFrame(tts_results).sort_values('start_time')
+    df = pd.DataFrame(results)
+    df['retries'] = df['identity'].map(
+        lambda i: central_controller.rejected_reservations.get(i, 0)
+    )
 
-    df.to_csv(f'{nm_type}_output_tts.csv', index=False)
+    original_start_times = {r[0]: r[3] for r in request_queue}
+    df['original_start_time'] = df['identity'].map(original_start_times)
+    df['delayed'] = df['start_time'] - df['original_start_time']
+
+    df.sort_values('start_time', ascending=True, inplace=True)
+    df.to_csv(f'{nm_type}_output.csv', index=False)
+
+
 
     tl.stop()
 
@@ -92,18 +97,15 @@ def main():
     config_name = 'bottleneck_10'
 
     saga_router_count = get_router_count(f'config/{config_name}_saga.json')
-    distributed_router_count = get_router_count(f'config/{config_name}_distributed.json')
 
-    if saga_router_count != distributed_router_count:
-        raise Exception('Config files do not have machine number of quantum routers')
-    else:
-        n_nodes = saga_router_count
+    n_nodes = saga_router_count
 
     M_traffic = TrafficMatrix(n_nodes)
     M_traffic.generate_poisson(lam=5)
-    request_queue = M_traffic.make_request_queue(5, 1, 1, 1, 100)
+    request_queue = M_traffic.make_request_queue(20, 1, 0.5,1, 1, 20)
 
-    saga_df_tts = run_simulation('saga', request_queue, config_name, logging=True)
+
+    df = run_simulation('saga', request_queue, config_name, logging=True)
 
 if __name__ == '__main__':
     main()

@@ -27,23 +27,25 @@ class TrafficMatrix:
 
         return src_dst, probs
 
-    def make_request_queue(self, n_requests: int, request_period: float, memo_size: int, fidelity: float, entanglement_number: int, seed: int=0):
+    def make_request_queue(self, n_requests: int, request_period: float, arrival_rate: float, memo_size: int, fidelity: float, entanglement_number: int, seed: int=0):
         src_dst, probs = self.to_traffic_pattern()
         prob_cdf = list(accumulate(probs))
         np.random.seed(seed)
 
         requests_queue = []
-        curr_time = 0.1 # in seconds
+        curr_time = 0.2 #[s] This is the start time.
+
         for request_id in range(n_requests):
             index = bisect_left(prob_cdf, np.random.uniform(0,1))
             index = min(index, len(src_dst) - 1)
             src, dst = src_dst[index]
             start_time = curr_time
             end_time = curr_time + request_period
+            priority = int(np.random.uniform(0, 15))
+
             request = (request_id, f'router_{src}', f'router_{dst}',
                        round(start_time*SECOND), round(end_time*SECOND),
-                       memo_size, fidelity, entanglement_number)
+                       memo_size, fidelity, entanglement_number, priority)
             requests_queue.append(request)
-            curr_time = end_time + 0.1
-            #curr_time += 0.08
+            curr_time += np.random.exponential(1.0 / arrival_rate) # Exp inter-arrival time.
         return requests_queue
