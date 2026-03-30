@@ -1,6 +1,5 @@
 import copy
 from collections import defaultdict
-from typing import cast
 
 from networkx import dijkstra_path
 from networkx.classes import Graph

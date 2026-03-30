@@ -1,5 +1,4 @@
 from bisect import bisect_left
-import random
 from itertools import accumulate
 
 import numpy as np
@@ -41,7 +40,7 @@ class TrafficMatrix:
             src, dst = src_dst[index]
             start_time = curr_time
             end_time = curr_time + request_period
-            priority = int(np.random.uniform(0, 15))
+            priority = int(np.random.uniform(0, 3))
 
             request = (request_id, f'router_{src}', f'router_{dst}',
                        round(start_time*SECOND), round(end_time*SECOND),
