@@ -40,7 +40,7 @@ class CentralController(ClassicalNode):
             reservation = Reservation(src_name, dst_name, start_time, end_time, memo_size, fidelity,
                           entanglement_number, id, priority)
 
-            request = (reservation.start_time, reservation.priority, reservation)
+            request = (reservation.priority, reservation.start_time, reservation)
             heappush(self.request_queue, request)
 
         self.process_queue()
@@ -120,7 +120,7 @@ class CentralController(ClassicalNode):
         if reservation.path:
             raise Exception('Path should be empty')
 
-        heappush(self.request_queue, (reservation.start_time, reservation.priority, reservation))
+        heappush(self.request_queue, (reservation.priority, reservation.start_time, reservation))
 
 
     def receive_message(self, src: str, msg: Message) -> None:
