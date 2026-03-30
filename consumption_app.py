@@ -172,7 +172,7 @@ class ConsumeApp:
 
 
     def get_app_data(self):
-        throughputs = []
+        data = []
         for reservation, timestamps in self.entanglement_timestamps.items():
             if timestamps:
                 served_pairs = len(timestamps)
@@ -180,5 +180,7 @@ class ConsumeApp:
                 completion_time = timestamps[-1]
                 reserved_time = reservation.end_time - reservation.start_time
                 fulfilled = len(timestamps) == reservation.entanglement_number
-                throughputs.append([self.node.name, reservation.identity, reservation.initiator, reservation.responder, reservation.priority, reservation.start_time, reservation.end_time, reserved_time, reservation.entanglement_number, served_pairs, throughput, completion_time, fulfilled])
-        return throughputs
+                path_length = len(reservation.path)
+                first_pair = timestamps[0]
+                data.append([self.node.name, reservation.identity, reservation.initiator, reservation.responder, reservation.priority, reservation.start_time, reservation.end_time, reserved_time, reservation.entanglement_number, served_pairs, throughput, completion_time, fulfilled, path_length, first_pair])
+        return data
