@@ -1,4 +1,5 @@
 import copy
+from collections import defaultdict
 from typing import cast
 
 from networkx import dijkstra_path
@@ -31,7 +32,7 @@ class CentralController(ClassicalNode):
         self.graph: Graph | None = None
         self.network_timecards: dict[str, list[MemoryTimeCard]] = {}
         self.request_queue = []
-        self.rejected_reservations = {}
+        self.rejected_reservations = defaultdict(lambda: (0, [])) # identity -> (retry_count, [failed_nodes])
 
     def start(self, request_queue):
         for traffic_request in request_queue:
@@ -80,7 +81,7 @@ class CentralController(ClassicalNode):
             else:
                 for prior in scheduled:
                     self._rollback(prior, reservation)
-                self.requeue(reservation)
+                self.requeue(reservation, node)
                 return None
 
         assert len(scheduled) == len(path)
@@ -105,11 +106,12 @@ class CentralController(ClassicalNode):
             self.send_message(node, outbound_msg)
 
 
-    def requeue(self, reservation: Reservation) -> None:
+    def requeue(self, reservation: Reservation, node: str) -> None:
         log.logger.info(f'Rejected Reservation: {reservation}. Re-queueing...')
 
-        retry_count = self.rejected_reservations.get(reservation.identity, 0)
-        self.rejected_reservations[reservation.identity] = retry_count + 1
+        retry_count, failed_nodes = self.rejected_reservations[reservation.identity]
+        failed_nodes.append(node)
+        self.rejected_reservations[reservation.identity] = (retry_count + 1, failed_nodes)
 
         backoff_delay = min((2 ** retry_count)*1e12, self.timeline.stop_time)
         reservation.start_time = reservation.start_time + backoff_delay
@@ -178,11 +180,9 @@ class CentralController(ClassicalNode):
             timecard.remove(reservation)
 
 
-
     def handle_heartbeat(self, src: str, msg) -> None:
         timecards: HeartbeatType = msg.payload
         self.network_timecards[src] = timecards
 
-    def get_rejected(self) -> list[tuple[int, int]]:
-
-        return [(identity, count) for identity, count in self.rejected_reservations.items()]
+    def get_rejected(self) -> list[tuple]:
+        return [(identity, count, failed_nodes) for identity, (count, failed_nodes) in self.rejected_reservations.items()]
