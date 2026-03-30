@@ -56,7 +56,7 @@ def run_simulation(nm_type, request_queue, config_file, logging=False):
         log.set_logger_level('INFO')
         for x in ['timeline', 'saga_network_manager', 'network_manager', 'central_controller', 'consumption_app', 'resource_manager', 'single_heralded', 'swapping', 'swapping_bds']:
             log.track_module(x)
-    tl.stop_time = 50e12
+    tl.stop_time = 500e12
     tl.init()
 
     central_controller: CentralController = topo.get_nodes_by_type('Controller')[0]
@@ -70,13 +70,17 @@ def run_simulation(nm_type, request_queue, config_file, logging=False):
     for name, app in name_to_apps.items():
         result = app.get_app_data()
         if result:
-            for node, identity, initiator, responder, priority, start_time, end_time, reserved_time, requested_pairs, served_pairs, throughput, completion_time, fulfilled in result:
+            for node, identity, initiator, responder, priority, start_time, end_time, reserved_time, requested_pairs, served_pairs, throughput, completion_time, fulfilled, path_length, first_pair in result:
                 results.append({'node': node, 'identity': identity, 'initiator': initiator, 'responder': responder, 'priority': priority,
-                                'start_time': start_time, 'end_time': end_time, 'reserved_time': reserved_time, 'requested_pairs': requested_pairs, 'served_pairs': served_pairs, 'throughput': throughput, 'completion_time': completion_time, 'fulfilled': fulfilled})
+                                'start_time': start_time, 'end_time': end_time, 'reserved_time': reserved_time, 'requested_pairs': requested_pairs, 'served_pairs': served_pairs, 'throughput': throughput, 'completion_time': completion_time, 'fulfilled': fulfilled, 'path_length': path_length, 'first_pair': first_pair})
 
     df = pd.DataFrame(results)
     df['retries'] = df['identity'].map(
-        lambda i: central_controller.rejected_reservations.get(i, 0)
+        lambda i: central_controller.rejected_reservations.get(i, (0, []))[0]
+    )
+
+    df['failing_nodes'] = df['identity'].map(
+        lambda i: central_controller.rejected_reservations.get(i, (0, None))[1]
     )
 
     original_start_times = {r[0]: r[3] for r in request_queue}
@@ -85,8 +89,6 @@ def run_simulation(nm_type, request_queue, config_file, logging=False):
 
     df.sort_values('start_time', ascending=True, inplace=True)
     df.to_csv(f'{nm_type}_output.csv', index=False)
-
-
 
     tl.stop()
 
@@ -102,7 +104,7 @@ def main():
 
     M_traffic = TrafficMatrix(n_nodes)
     M_traffic.generate_poisson(lam=5)
-    request_queue = M_traffic.make_request_queue(20, 1, 0.5,1, 1, 20)
+    request_queue = M_traffic.make_request_queue(20, 1, 5,1, 1, 20)
 
 
     df = run_simulation('saga', request_queue, config_name, logging=True)
