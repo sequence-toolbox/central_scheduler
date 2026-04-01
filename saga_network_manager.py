@@ -11,8 +11,6 @@ from message_types import NetworkManagerMsgType
 
 type PayloadType = tuple[Reservation, list[MemoryTimeCard]]
 
-
-@NetworkManager.register('saga')
 class SagaNetworkManager(NetworkManager):
     def __init__(self, owner: QuantumRouter, memory_array_name: str, component_templates: dict={}):
         super().__init__(owner, memory_array_name)
