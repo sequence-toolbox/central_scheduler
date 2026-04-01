@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import numpy as np
+from matplotlib.pylab import std
+
 from collections import defaultdict
 from typing import TYPE_CHECKING
 
@@ -50,6 +53,7 @@ class ConsumeApp:
         self.memo_to_reservation: dict[int, Reservation] = {}
         self.name: str = f"{self.node.name}.ConsumeApp"
         self.entanglement_timestamps = defaultdict(list)
+        self.entanglement_fidelities = defaultdict(list)
 
     def get_reservation_result(self, reservation: Reservation, result: bool) -> None:
         """Method to receive reservation result from network manager.
@@ -128,13 +132,17 @@ class ConsumeApp:
 
         if info.index in self.memo_to_reservation:
             reservation = self.memo_to_reservation[info.index]
-            if info.remote_node == reservation.initiator and info.fidelity >= reservation.fidelity:
-                self.entanglement_timestamps[reservation].append(self.node.timeline.now())
+            if not info.fidelity >= reservation.fidelity:
+                log.logger.info(f'Failed to deliver pair. Fidelity was {info.fidelity}, requested {reservation.fidelity}')
+            if info.remote_node == reservation.initiator and info.fidelity >= reservation.fidelity: # Responder
+                self.entanglement_timestamps[reservation].append((self.node.timeline.now(), info.fidelity))
+                self.entanglement_fidelities[reservation].append(info.fidelity)
                 self.node.resource_manager.update(None, info.memory, "RAW")
                 if len(self.entanglement_timestamps[reservation]) == reservation.entanglement_number:
                     self.node.resource_manager.expire_rules_by_reservation(reservation)
-            elif info.remote_node == reservation.responder and info.fidelity >= reservation.fidelity:
-                self.entanglement_timestamps[reservation].append(self.node.timeline.now())
+            elif info.remote_node == reservation.responder and info.fidelity >= reservation.fidelity: # Initiator
+                self.entanglement_timestamps[reservation].append((self.node.timeline.now(), info.fidelity))
+                self.entanglement_fidelities[reservation].append(info.fidelity)
                 log.logger.info(f'{self.node.name} generated entanglement: PAIR #: {len(self.entanglement_timestamps[reservation])}')
                 self.node.resource_manager.update(None, info.memory, "RAW")
                 if len(self.entanglement_timestamps[reservation]) == reservation.entanglement_number:
@@ -172,15 +180,24 @@ class ConsumeApp:
 
 
     def get_app_data(self):
-        data = []
-        for reservation, timestamps in self.entanglement_timestamps.items():
-            if timestamps:
+        data: list = []
+        for reservation, pairs in self.entanglement_timestamps.items():
+            if pairs:
+                timestamps, fidelities = map(list, zip(*pairs))
                 served_pairs = len(timestamps)
-                throughput = len(timestamps) / (reservation.end_time - reservation.start_time) * 1e12
-                completion_time = timestamps[-1]
-                reserved_time = reservation.end_time - reservation.start_time
+                throughput: float = len(timestamps) / (reservation.end_time - reservation.start_time) * 1e12
+                completion_time: int = timestamps[-1]
+                reserved_time: int = reservation.end_time - reservation.start_time
                 fulfilled = len(timestamps) == reservation.entanglement_number
                 path_length = len(reservation.path)
-                first_pair = timestamps[0]
-                data.append([self.node.name, reservation.identity, reservation.initiator, reservation.responder, reservation.priority, reservation.start_time, reservation.end_time, reserved_time, reservation.entanglement_number, served_pairs, throughput, completion_time, fulfilled, path_length, first_pair])
+                first_pair: float = timestamps[0]
+                avg_fidelity = np.mean(fidelities)
+                std_fidelity = np.std(fidelities)
+                durations: list = [n-c for c, n in zip(timestamps, timestamps[1:])]
+                avg_duration= np.mean(durations)
+                std_duration= np.mean(durations)
+                data.append([self.node.name, reservation.identity, reservation.initiator, reservation.responder,
+                             reservation.priority, reservation.start_time, reservation.end_time, reserved_time,
+                             reservation.entanglement_number, served_pairs, throughput, completion_time, fulfilled,
+                             path_length, first_pair, avg_fidelity, std_fidelity, avg_duration, std_duration])
         return data

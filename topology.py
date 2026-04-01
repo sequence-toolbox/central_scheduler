@@ -53,7 +53,7 @@ class CentralTopology(RouterNetTopo):
                 node_obj = BSMNode(name, self.tl, others, component_templates=template, seed=seed)
             elif node_type == self.QUANTUM_ROUTER:
                 memo_size = node.get(self.MEMO_ARRAY_SIZE, 0)
-                node_obj = QuantumRouter(name, self.tl, memo_size, seed, component_templates=template)
+                node_obj = QuantumRouter(name, self.tl, memo_size, seed, component_templates=template, meas_fid=0.995, gate_fid=0.99)
             elif node_type == self.CONTROLLER:
                 node_obj = Controller(name, self.tl)
             else:

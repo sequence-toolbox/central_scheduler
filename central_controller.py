@@ -106,13 +106,15 @@ class CentralController(ClassicalNode):
 
 
     def requeue(self, reservation: Reservation, node: str) -> None:
+        """Greedy Re-queuing"""
         log.logger.info(f'Rejected Reservation: {reservation}. Re-queueing...')
 
         retry_count, failed_nodes = self.rejected_reservations[reservation.identity]
         failed_nodes.append(node)
         self.rejected_reservations[reservation.identity] = (retry_count + 1, failed_nodes)
-
-        backoff_delay = min((2 ** retry_count)*1e12, self.timeline.stop_time)
+        backoff_delay = reservation.end_time - reservation.start_time # 1 Timeslot
+        backoff_delay = (reservation.priority + 1) * backoff_delay # Priorty scaled timeslot
+        #backoff_delay = min((2 ** retry_count)*1e12, self.timeline.stop_time) # Exponential backoff 2^t * 1e12
         reservation.start_time = reservation.start_time + backoff_delay
         reservation.end_time = reservation.end_time + backoff_delay
 

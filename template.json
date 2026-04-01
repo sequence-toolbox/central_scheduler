@@ -2,9 +2,10 @@
   "perfect_router": {
     "MemoryArray": {
       "frequency": 200000000.0,
-      "coherence_time": -1,
+      "coherence_time": 2,
       "efficiency": 1,
-      "fidelity": 1
+      "fidelity": 0.9,
+      "meas_fid": 0.95
     }
   },
   "perfect_bsm": {
