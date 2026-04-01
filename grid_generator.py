@@ -16,18 +16,25 @@ def main(size_x, size_y, memo_size, qc_length, qc_attn, cc_delay, out, directory
     to_bsm_dist: float = qc_length * 1000 / 2  # Convert to m, set to middle
 
     # generate routers
-    router_names = [router_name_func(f'{x}_{y}') for x in range(size_x) for y in range(size_y)]
+    net_size = size_x * size_y
+    router_names = [router_name_func(i) for i in range(net_size)]
+    #router_names = [router_name_func(f'{x}_{y}') for x in range(size_x) for y in range(size_y)]
     nodes: list[dict] = generate_nodes(router_names, memo_size, 'perfect_router')
     output_dict[Topology.ALL_NODE] = nodes
 
     # generate links
     all_links = []
-    for x in range(size_x):
-        for y in range(size_y):
-            if x != size_x-1:
-                all_links.append((router_name_func(f'{x}_{y}'), router_name_func(f'{x+1}_{y}')))
-            if y != size_y-1:
-                all_links.append((router_name_func(f'{x}_{y}'), router_name_func(f'{x}_{y+1}')))
+    print(f'Size x: {size_x}')
+    print(f'Net Size: {net_size}')
+    for i in range(net_size):
+        across = i+1
+        down = i + size_x
+        if across < net_size and (i+1) % size_x != 0:
+            print(f'Link {i} -> {across}')
+            all_links.append((router_name_func(i), router_name_func(across)))
+        if down < net_size:
+            print(f'Link {i} -> {down}')
+            all_links.append((router_name_func(i), router_name_func(down)))
     assert len(all_links) == size_x * (size_y - 1) + size_y * (size_x - 1)
 
     # generate cchannels, qchannels, bsm_nodes from links
