@@ -18,7 +18,6 @@ def main(size_x, size_y, memo_size, qc_length, qc_attn, cc_delay, out, directory
     # generate routers
     net_size = size_x * size_y
     router_names = [router_name_func(i) for i in range(net_size)]
-    #router_names = [router_name_func(f'{x}_{y}') for x in range(size_x) for y in range(size_y)]
     nodes: list[dict] = generate_nodes(router_names, memo_size, 'perfect_router')
     output_dict[Topology.ALL_NODE] = nodes
 
@@ -45,28 +44,21 @@ def main(size_x, size_y, memo_size, qc_length, qc_attn, cc_delay, out, directory
         bsm_name = bsm_name_func(node1, node2)
         bsm_node = {Topology.NAME: bsm_name,
                     Topology.TYPE: Topology.BSM_NODE,
-                    Topology.SEED: i}
+                    Topology.SEED: i,
+                    Topology.TEMPLATE: 'perfect_bsm'}
         nodes.append(bsm_node)
 
-        # add qchannels
-        qchannels.append({Topology.SRC: node1,
-                          Topology.DST: bsm_name,
-                          Topology.DISTANCE: to_bsm_dist,
-                          Topology.ATTENUATION: qc_attn})
-        qchannels.append({Topology.SRC: node2,
-                          Topology.DST: bsm_name,
-                          Topology.DISTANCE: to_bsm_dist,
-                          Topology.ATTENUATION: qc_attn})
+        # Create quantum links Node -> BSM
+        qchannels.append({Topology.SRC: node1, Topology.DST: bsm_name, Topology.DISTANCE: to_bsm_dist, Topology.ATTENUATION: qc_attn})
+        qchannels.append({Topology.SRC: node2, Topology.DST: bsm_name, Topology.DISTANCE: to_bsm_dist, Topology.ATTENUATION: qc_attn})
 
-        # add cchannels
-        cchannels.append({Topology.SRC: bsm_name,
-                          Topology.DST: node1,
-                          Topology.DISTANCE: to_bsm_dist,
-                          Topology.DELAY: cc_delay_ps})
-        cchannels.append({Topology.SRC: bsm_name,
-                          Topology.DST: node2,
-                          Topology.DISTANCE: to_bsm_dist,
-                          Topology.DELAY: cc_delay_ps})
+        # Create classical link BSM -> Node
+        cchannels.append({Topology.SRC: bsm_name, Topology.DST: node1, Topology.DISTANCE: to_bsm_dist, Topology.DELAY: cc_delay_ps})
+        cchannels.append({Topology.SRC: bsm_name, Topology.DST: node2, Topology.DISTANCE: to_bsm_dist, Topology.DELAY: cc_delay_ps})
+
+        # Create classical link Node -> BSM
+        cchannels.append({Topology.SRC: node1, Topology.DST: bsm_name, Topology.DISTANCE: to_bsm_dist, Topology.DELAY: cc_delay_ps})
+        cchannels.append({Topology.SRC: node2, Topology.DST: bsm_name, Topology.DISTANCE: to_bsm_dist, Topology.DELAY: cc_delay_ps})
 
     # generate router-router classical channels
     cchannels += generate_classical(router_names, cc_delay)
