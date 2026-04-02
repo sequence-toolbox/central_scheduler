@@ -64,7 +64,7 @@ def main(left_degree, right_degree, bottleneck_size, endnode_size, qc_length, qc
         qlinks.append({Topology.SRC: left_node_name, Topology.DST: bsm_name, Topology.DISTANCE: to_bsm_dist, Topology.ATTENUATION: qc_attn})
         qlinks.append({Topology.SRC: right_node_name, Topology.DST: bsm_name, Topology.DISTANCE: to_bsm_dist, Topology.ATTENUATION:qc_attn})
 
-        # Classical Links to BSM to node
+        # Classical Links to node to BSM
         clinks.append({Topology.SRC: left_node_name, Topology.DST: bsm_name, Topology.DISTANCE: to_bsm_dist, Topology.DELAY: delay_ps})
         clinks.append({Topology.SRC: right_node_name, Topology.DST: bsm_name, Topology.DISTANCE: to_bsm_dist, Topology.DELAY: delay_ps})
 
