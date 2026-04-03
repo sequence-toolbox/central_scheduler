@@ -111,8 +111,9 @@ def main(k, n, qc_length, qc_attn, delay, output_file, output_directory, stop_ti
 
 
 if __name__ == '__main__':
-    """parser = argparse.ArgumentParser('Fat Tree', 'Generate a JSON for the Fat Tree (k-ary n-tree) topology')
-    parser.add_argument('--n', '-n', type=int, help='Number of nodes in the network', required=True)
+    parser = argparse.ArgumentParser('FatTree', 'Generate a JSON for the Fat Tree (k-ary n-tree) topology')
+    parser.add_argument('--k', '-k', type=int, help='Number of switches in a layer (k)', required=True)
+    parser.add_argument('--n', '-n', type=int, help='Number of layers (n)', required=True)
     parser.add_argument('--qc_length', '-ql', type=float, help='Distance of the quantum link between nodes (km)', required=True)
     parser.add_argument('--qc_attn', '-qa', type=float, help='Attenuation of the link (dB/m)', default=0.0002)
     parser.add_argument('--cc_delay', '-cd', type=float, help='Const. delay of the classical channel (ms)', default='1')
@@ -121,11 +122,9 @@ if __name__ == '__main__':
     parser.add_argument('--stop', '-s', type=float, help='Stop time of the simulation (s)', default=float('inf'))
     parser.add_argument('--formalism', '-f', type=str, help='Formalism of the simulation', default='bell_diagonal')
     parser.add_argument('--central', action='store_true', help='Enable central flag')
-    args = parser.parse_args()"""
+    args = parser.parse_args()
 
     with open('template.json', 'r') as f:
         template = json.load(f)
 
-    #main(args.network_size, args.qc_length, args.qc_attn, args.cc_delay, args.out, args.directory, args.stop, args.formalism, template, args.central)
-    main(2, 4, 10, 0.0002, 1, 'fat_tree_2_2.json', 'config', 500e12, 'bell_diagonal', template, True)
-
+    main(args.k, args.n, args.qc_length, args.qc_attn, args.cc_delay, args.out, args.directory, args.stop, args.formalism, template, args.central)

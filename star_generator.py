@@ -59,8 +59,7 @@ def main(network_size, qc_length, qc_attn, delay, output_file, output_directory,
     if central:
         for router_name in router_names:
             clinks.append({Topology.SRC: router_name, Topology.DST: controller_name, Topology.DISTANCE: qc_length*1000, Topology.DELAY: controller_delay})
-            clinks.append(
-                {Topology.SRC: controller_name, Topology.DST: router_name, Topology.DISTANCE: qc_length * 1000, Topology.DELAY: controller_delay})
+            clinks.append({Topology.SRC: controller_name, Topology.DST: router_name, Topology.DISTANCE: qc_length * 1000, Topology.DELAY: controller_delay})
 
     if central:
         output_dict[Topology.ALL_NODE] = nodes + bsm_nodes + [controller_node]
@@ -83,7 +82,7 @@ def main(network_size, qc_length, qc_attn, delay, output_file, output_directory,
 
 
 if __name__ == '__main__':
-    parser = argparse.ArgumentParser('BottleneckTopology', 'Generate a JSON for the Bottleneck topology')
+    parser = argparse.ArgumentParser('StarTopology', 'Generate a JSON for the star topology')
     parser.add_argument('--network_size', '-ns', type=int, help='Number of nodes in the network', required=True)
     parser.add_argument('--qc_length', '-ql', type=float, help='Distance of the quantum link between nodes (km)', required=True)
     parser.add_argument('--qc_attn', '-qa', type=float, help='Attenuation of the link (dB/m)', default=0.0002)
