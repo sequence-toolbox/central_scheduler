@@ -108,6 +108,8 @@ def main(k, n, qc_length, qc_attn, delay, output_file, output_directory, stop_ti
     with open(output_dir / output_file, 'w') as f:
         json.dump(output_dict, f)
 
+    return g, graph_to_name
+
 
 
 if __name__ == '__main__':

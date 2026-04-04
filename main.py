@@ -3,7 +3,7 @@ import time
 
 from central_controller import CentralController
 import json
-
+from fat_tree_generator import main as ft_gen
 import pandas as pd
 from sequence.topology.node import Node
 from sequence.utils import log
@@ -20,6 +20,14 @@ from sequence.kernel.event import Event
 from topology import CentralTopology
 from saga_network_manager import SagaNetworkManager
 
+def get_nodes(config_file: str) -> list:
+    """Return a list of node names given a SeQUeNCe conifg."""
+    with open(f'config/{config_file}', 'r') as f:
+        config = json.load(f)
+    nodes = [n['name'] for n in config['nodes'] if n['type'] == 'QuantumRouter']
+    return nodes
+
+
 def run_simulation(request_queue, config_file, stop_time, logging=False):
     qc_freq = 1e11
     EntanglementGenerationB.set_global_type(SINGLE_HERALDED)
@@ -30,7 +38,7 @@ def run_simulation(request_queue, config_file, stop_time, logging=False):
 
     nm.register('saga', SagaNetworkManager)
     nm.set_global_type('saga')
-    topo = CentralTopology(f'config/{config_file}.json')
+    topo = CentralTopology(f'config/{config_file}')
     qm.set_global_manager_formalism(BELL_DIAGONAL_STATE_FORMALISM)
     tl = topo.get_timeline()
 
@@ -101,29 +109,60 @@ def run_simulation(request_queue, config_file, stop_time, logging=False):
     except Exception as e:
         print(f'There is likely no pairs generated: {e}')
 
+    delivered_res_ids = set(df['identity']) if not df.empty else set()
+
+    """rejected = []
+    for reservation in request_queue:
+        ident, src, dst, start, memo_size, fidelity, ent_num, priority = reservation
+        if not ident in delivered_res_ids:
+            pass"""
+
     return df
 
 
-def main():
-    topology_name = 'bottleneck_2'
-    with open(f'config/{topology_name}.json', 'r') as f:
-        config = json.load(f)
-    n_nodes = len([n for n in config['nodes'] if n['type'] == 'QuantumRouter'])
+def main(topology: str):
+    with open('template.json', 'r') as f:
+        template = json.load(f)
 
-    M_traffic = TrafficMatrix(n_nodes)
-    M_traffic.generate_poisson(lam=5)
+    match topology:
+        case 'bottleneck':
+            config_file = 'bottleneck_4.json'
+            nodes = get_nodes(config_file)
+            M_traffic = TrafficMatrix(nodes)
+            M_traffic.generate_poisson(lam=5)
+            M_traffic.plot_traffic_matrix('Bottleneck 4')
 
-    request_queue = M_traffic.make_request_queue(1000, 1, 50, 1, 0.7, 100)
+        case 'grid':
+            config_file = 'grid_25.json'
+            nodes = get_nodes(config_file)
+            M_traffic = TrafficMatrix(nodes)
+            M_traffic.generate_poisson(lam=5)
+            M_traffic.plot_traffic_matrix(title='5x5 Grid')
 
-    df = run_simulation(request_queue, topology_name, 500e12, logging=False)
+        case 'fat_tree':
+            config_file = 'fat_tree_3_2.json'
+            g, g_to_name = ft_gen(3,2, 10, 0.0002, 1, config_file, 'config', 500e12, 'bell_diagonal', template, True)
+            M_traffic = TrafficMatrix.from_graph(g, g_to_name)
+            M_traffic.generate_poisson(lam=5)
+            M_traffic.plot_traffic_matrix(title='Fat Tree k=3, n=2')
+
+        case _:
+            config_file = ''
+            M_traffic = TrafficMatrix(['router_x'])
+
+
+    request_queue = M_traffic.make_request_queue(100, 1, 50, 1, 0.7, 100)
+
+    df = run_simulation(request_queue, config_file, 500e12, logging=False)
     df = df[df['node'] == df['initiator']]
     print(df['identity'].nunique())
 
-
-    df.to_csv('output.csv')
+    df.to_csv(f'output_{topology}.csv')
 
 
 if __name__ == '__main__':
-    main()
+    main(topology = 'bottleneck')
+    main(topology='grid')
+    main(topology='fat_tree')
 
 
