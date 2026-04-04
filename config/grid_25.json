@@ -207,202 +207,242 @@
         {
             "name": "BSM_router_0_router_1",
             "type": "BSMNode",
-            "seed": 0
+            "seed": 0,
+            "template": "perfect_bsm"
         },
         {
             "name": "BSM_router_0_router_5",
             "type": "BSMNode",
-            "seed": 1
+            "seed": 1,
+            "template": "perfect_bsm"
         },
         {
             "name": "BSM_router_1_router_2",
             "type": "BSMNode",
-            "seed": 2
+            "seed": 2,
+            "template": "perfect_bsm"
         },
         {
             "name": "BSM_router_1_router_6",
             "type": "BSMNode",
-            "seed": 3
+            "seed": 3,
+            "template": "perfect_bsm"
         },
         {
             "name": "BSM_router_2_router_3",
             "type": "BSMNode",
-            "seed": 4
+            "seed": 4,
+            "template": "perfect_bsm"
         },
         {
             "name": "BSM_router_2_router_7",
             "type": "BSMNode",
-            "seed": 5
+            "seed": 5,
+            "template": "perfect_bsm"
         },
         {
             "name": "BSM_router_3_router_4",
             "type": "BSMNode",
-            "seed": 6
+            "seed": 6,
+            "template": "perfect_bsm"
         },
         {
             "name": "BSM_router_3_router_8",
             "type": "BSMNode",
-            "seed": 7
+            "seed": 7,
+            "template": "perfect_bsm"
         },
         {
             "name": "BSM_router_4_router_9",
             "type": "BSMNode",
-            "seed": 8
+            "seed": 8,
+            "template": "perfect_bsm"
         },
         {
             "name": "BSM_router_5_router_6",
             "type": "BSMNode",
-            "seed": 9
+            "seed": 9,
+            "template": "perfect_bsm"
         },
         {
             "name": "BSM_router_5_router_10",
             "type": "BSMNode",
-            "seed": 10
+            "seed": 10,
+            "template": "perfect_bsm"
         },
         {
             "name": "BSM_router_6_router_7",
             "type": "BSMNode",
-            "seed": 11
+            "seed": 11,
+            "template": "perfect_bsm"
         },
         {
             "name": "BSM_router_6_router_11",
             "type": "BSMNode",
-            "seed": 12
+            "seed": 12,
+            "template": "perfect_bsm"
         },
         {
             "name": "BSM_router_7_router_8",
             "type": "BSMNode",
-            "seed": 13
+            "seed": 13,
+            "template": "perfect_bsm"
         },
         {
             "name": "BSM_router_7_router_12",
             "type": "BSMNode",
-            "seed": 14
+            "seed": 14,
+            "template": "perfect_bsm"
         },
         {
             "name": "BSM_router_8_router_9",
             "type": "BSMNode",
-            "seed": 15
+            "seed": 15,
+            "template": "perfect_bsm"
         },
         {
             "name": "BSM_router_8_router_13",
             "type": "BSMNode",
-            "seed": 16
+            "seed": 16,
+            "template": "perfect_bsm"
         },
         {
             "name": "BSM_router_9_router_14",
             "type": "BSMNode",
-            "seed": 17
+            "seed": 17,
+            "template": "perfect_bsm"
         },
         {
             "name": "BSM_router_10_router_11",
             "type": "BSMNode",
-            "seed": 18
+            "seed": 18,
+            "template": "perfect_bsm"
         },
         {
             "name": "BSM_router_10_router_15",
             "type": "BSMNode",
-            "seed": 19
+            "seed": 19,
+            "template": "perfect_bsm"
         },
         {
             "name": "BSM_router_11_router_12",
             "type": "BSMNode",
-            "seed": 20
+            "seed": 20,
+            "template": "perfect_bsm"
         },
         {
             "name": "BSM_router_11_router_16",
             "type": "BSMNode",
-            "seed": 21
+            "seed": 21,
+            "template": "perfect_bsm"
         },
         {
             "name": "BSM_router_12_router_13",
             "type": "BSMNode",
-            "seed": 22
+            "seed": 22,
+            "template": "perfect_bsm"
         },
         {
             "name": "BSM_router_12_router_17",
             "type": "BSMNode",
-            "seed": 23
+            "seed": 23,
+            "template": "perfect_bsm"
         },
         {
             "name": "BSM_router_13_router_14",
             "type": "BSMNode",
-            "seed": 24
+            "seed": 24,
+            "template": "perfect_bsm"
         },
         {
             "name": "BSM_router_13_router_18",
             "type": "BSMNode",
-            "seed": 25
+            "seed": 25,
+            "template": "perfect_bsm"
         },
         {
             "name": "BSM_router_14_router_19",
             "type": "BSMNode",
-            "seed": 26
+            "seed": 26,
+            "template": "perfect_bsm"
         },
         {
             "name": "BSM_router_15_router_16",
             "type": "BSMNode",
-            "seed": 27
+            "seed": 27,
+            "template": "perfect_bsm"
         },
         {
             "name": "BSM_router_15_router_20",
             "type": "BSMNode",
-            "seed": 28
+            "seed": 28,
+            "template": "perfect_bsm"
         },
         {
             "name": "BSM_router_16_router_17",
             "type": "BSMNode",
-            "seed": 29
+            "seed": 29,
+            "template": "perfect_bsm"
         },
         {
             "name": "BSM_router_16_router_21",
             "type": "BSMNode",
-            "seed": 30
+            "seed": 30,
+            "template": "perfect_bsm"
         },
         {
             "name": "BSM_router_17_router_18",
             "type": "BSMNode",
-            "seed": 31
+            "seed": 31,
+            "template": "perfect_bsm"
         },
         {
             "name": "BSM_router_17_router_22",
             "type": "BSMNode",
-            "seed": 32
+            "seed": 32,
+            "template": "perfect_bsm"
         },
         {
             "name": "BSM_router_18_router_19",
             "type": "BSMNode",
-            "seed": 33
+            "seed": 33,
+            "template": "perfect_bsm"
         },
         {
             "name": "BSM_router_18_router_23",
             "type": "BSMNode",
-            "seed": 34
+            "seed": 34,
+            "template": "perfect_bsm"
         },
         {
             "name": "BSM_router_19_router_24",
             "type": "BSMNode",
-            "seed": 35
+            "seed": 35,
+            "template": "perfect_bsm"
         },
         {
             "name": "BSM_router_20_router_21",
             "type": "BSMNode",
-            "seed": 36
+            "seed": 36,
+            "template": "perfect_bsm"
         },
         {
             "name": "BSM_router_21_router_22",
             "type": "BSMNode",
-            "seed": 37
+            "seed": 37,
+            "template": "perfect_bsm"
         },
         {
             "name": "BSM_router_22_router_23",
             "type": "BSMNode",
-            "seed": 38
+            "seed": 38,
+            "template": "perfect_bsm"
         },
         {
             "name": "BSM_router_23_router_24",
             "type": "BSMNode",
-            "seed": 39
+            "seed": 39,
+            "template": "perfect_bsm"
         },
         {
             "name": "central",
