@@ -1,24 +1,28 @@
+import json
 import os
 import time
 
-from central_controller import CentralController
-import json
-from fat_tree_generator import main as ft_gen
 import pandas as pd
-from sequence.topology.node import Node
-from sequence.utils import log
-from consumption_app import ConsumeApp
-
-from traffic_matrix import TrafficMatrix
-from sequence.entanglement_management.swapping import EntanglementSwappingA, EntanglementSwappingB
-from sequence.entanglement_management.generation import EntanglementGenerationB, EntanglementGenerationA
 from sequence.constants import BELL_DIAGONAL_STATE_FORMALISM, SINGLE_HERALDED
+from sequence.entanglement_management.generation import EntanglementGenerationB, EntanglementGenerationA
+from sequence.entanglement_management.swapping import EntanglementSwappingA, EntanglementSwappingB
+from sequence.kernel.event import Event
+from sequence.kernel.process import Process
 from sequence.kernel.quantum_manager import QuantumManager as qm
 from sequence.network_management.network_manager import NetworkManager as nm
-from sequence.kernel.process import Process
-from sequence.kernel.event import Event
-from topology import CentralTopology
+from sequence.topology.node import Node
+from sequence.utils import log
+
+from central_controller import CentralController
+from consumption_app import ConsumeApp
+from fat_tree_generator import main as ft_gen
 from saga_network_manager import SagaNetworkManager
+from star_generator import main as star_gen
+from bottleneck_generator import main as bottleneck_gen
+from grid_generator import main as grid_gen
+from topology import CentralTopology
+from traffic_matrix import TrafficMatrix
+
 
 def get_nodes(config_file: str) -> list:
     """Return a list of node names given a SeQUeNCe conifg."""
@@ -127,31 +131,38 @@ def main(topology: str):
     match topology:
         case 'bottleneck':
             config_file = 'bottleneck_4.json'
-            nodes = get_nodes(config_file)
-            M_traffic = TrafficMatrix(nodes)
-            M_traffic.generate_poisson(lam=5)
+            g, g_to_name = bottleneck_gen(4, 4, 10,0.0002,1, config_file, 'config', 500e12, 'bell_diagonal', template, True)
+            M_traffic = TrafficMatrix.from_graph(g, g_to_name)
+            M_traffic.generate_poisson(lam=5, seed=0)
             M_traffic.plot_traffic_matrix('Bottleneck 4')
 
         case 'grid':
             config_file = 'grid_25.json'
-            nodes = get_nodes(config_file)
-            M_traffic = TrafficMatrix(nodes)
-            M_traffic.generate_poisson(lam=5)
+            g, g_to_name = grid_gen(5, 5, 10, 0.0002,1, config_file, 'config', 500e12, 'bell_diagonal', template, True)
+            M_traffic = TrafficMatrix.from_graph(g, g_to_name)
+            M_traffic.generate_poisson(lam=5, seed=1)
             M_traffic.plot_traffic_matrix(title='5x5 Grid')
 
         case 'fat_tree':
-            config_file = 'fat_tree_3_2.json'
-            g, g_to_name = ft_gen(3,2, 10, 0.0002, 1, config_file, 'config', 500e12, 'bell_diagonal', template, True)
+            config_file = 'fat_tree_5_2.json'
+            g, g_to_name = ft_gen(5,2, 10, 0.0002, 1, config_file, 'config', 500e12, 'bell_diagonal', template, True)
             M_traffic = TrafficMatrix.from_graph(g, g_to_name)
-            M_traffic.generate_poisson(lam=5)
-            M_traffic.plot_traffic_matrix(title='Fat Tree k=3, n=2')
+            M_traffic.generate_poisson(lam=5, seed=2)
+            M_traffic.plot_traffic_matrix(title='Fat Tree k=5, n=2')
+
+        case 'star':
+            config_file = 'star_20.json'
+            g, g_to_name = star_gen(25, 10, 0.0002, 1, config_file, 'config', 500e12, 'bell_diagonal', template, True)
+            M_traffic = TrafficMatrix.from_graph(g, g_to_name)
+            M_traffic.generate_poisson(lam=5, seed=3)
+            M_traffic.plot_traffic_matrix(title='Star 25')
 
         case _:
             config_file = ''
             M_traffic = TrafficMatrix(['router_x'])
 
 
-    request_queue = M_traffic.make_request_queue(100, 1, 50, 1, 0.7, 100)
+    request_queue = M_traffic.make_request_queue(100, 1, 50, 1, 0.7, 100, seed=5)
 
     df = run_simulation(request_queue, config_file, 500e12, logging=False)
     df = df[df['node'] == df['initiator']]
@@ -161,8 +172,9 @@ def main(topology: str):
 
 
 if __name__ == '__main__':
-    main(topology = 'bottleneck')
+    main(topology='bottleneck')
     main(topology='grid')
     main(topology='fat_tree')
+    main(topology='star')
 
 

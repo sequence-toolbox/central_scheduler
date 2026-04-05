@@ -164,6 +164,7 @@ name = "central-scheduler"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
+    { name = "networkx" },
     { name = "ruff" },
     { name = "sequence" },
     { name = "ty" },
@@ -171,6 +172,7 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
+    { name = "networkx", specifier = ">=3.6.1" },
     { name = "ruff", specifier = ">=0.15.4" },
     { name = "sequence", path = "sequence-1.0.0-py3-none-any.whl" },
     { name = "ty", specifier = ">=0.0.19" },

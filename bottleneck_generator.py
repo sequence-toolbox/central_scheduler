@@ -1,108 +1,115 @@
 from sequence.constants import SECOND
-from sequence.utils.config_generator import router_name_func, generate_nodes, generate_classical, final_config
+from sequence.utils.config_generator import router_name_func, generate_nodes, generate_classical, final_config, \
+    bsm_name_func
 import argparse
 import json
 from topology import CentralTopology as Topology
 from pathlib import Path
+import networkx as nx
 
-def main(left_degree, right_degree, bottleneck_size, endnode_size, qc_length, qc_attn, cc_delay, output, directory, stop,formalism, node_template, central):
-    if bottleneck_size is None:
-        bottleneck_size = max(left_degree, right_degree) # Set bottleneck memo size to max degree
+def build_graph(left_degree: int, right_degree: int):
+    G = nx.Graph()
+    left_nodes = list(range(left_degree))
+    bn_left = left_degree
+    bn_right = left_degree + 1
+    right_nodes = list(range(right_degree + 2, left_degree + right_degree + 2))
 
+    G.add_nodes_from(left_nodes, node_type='processing')
+    G.add_node(bn_left, node_type='switch')
+    G.add_node(bn_right, node_type='switch')
+    G.add_nodes_from(right_nodes, node_type='processing')
+
+    for node in left_nodes:
+        G.add_edge(node, bn_left)
+
+    for node in right_nodes:
+        G.add_edge(node, bn_right)
+
+    G.add_edge(bn_left, bn_right) # Bottleneck Edge
+
+    return G
+
+
+def main(left_degree, right_degree, qc_length, qc_attn, cc_delay, output_file, output_directory, stop_time, formalism, node_template, central):
+    """Build the bottleneck graph, then convert to a sequence config."""
     output_dict = {}
     output_dict[Topology.ALL_TEMPLATES] = node_template
 
     # Get the network size
-    net_size = left_degree + right_degree + 2
+    cc_delay_ps = cc_delay * 1e9  # Convert ms -> ps
+    controller_delay = cc_delay_ps
     to_bsm_dist: float = qc_length * 1000 / 2 # Convert to m, set to middle
-    delay_ps = cc_delay * 1e9 # Convert ms -> ps
-    controller_delay = delay_ps
+
+    g = build_graph(left_degree, right_degree)
 
     # Get the router names
-    router_names = [router_name_func(i) for i in range(net_size)]
-    bottleneck_left_name = f'router_{left_degree}'
-    bottleneck_right_name = f'router_{left_degree+1}'
+    router_names = [router_name_func(i) for i in range(len(g.nodes))]
+    nodes: list[dict] = generate_nodes(router_names, 1, 'perfect_router', measurement_fidelity=0.995, gate_fidelity=0.99)
+    graph_to_name = {graph_node: router_names[i] for i, graph_node in enumerate(g.nodes)}
+    for sequence_node, graph_node in zip(nodes, g.nodes):
+        sequence_node[Topology.MEMO_ARRAY_SIZE] = g.degree(graph_node)
 
-    nodes: list[dict] = generate_nodes(router_names, endnode_size, 'perfect_router')
-    for node in nodes:
-        if node[Topology.NAME] == bottleneck_left_name or node[Topology.NAME] == bottleneck_right_name:
-            node[Topology.MEMO_ARRAY_SIZE] = bottleneck_size
-
-    links = []  # [(left node, bsm, right node), ...]
-    qlinks = [] # Quantum channels
-    clinks = [] # Classical channels
-
-    bsm_names = []
-
-    # Left side of the BN
-    for i in range(left_degree):
-        bsm_name = f'BSM_{i}_{left_degree}'
-        bsm_names.append(bsm_name)
-        links.append((router_names[i], bsm_name, bottleneck_left_name))
-
-    # Bottleneck
-    bn_bsm = f'BSM_{left_degree}_{left_degree + 1}' # BSM for the bottleneck nodes
-    bsm_names.append(bn_bsm)
-    links.append((router_names[left_degree], bn_bsm, router_names[left_degree + 1]))
-
-    # Right side of the BN
-    for i in range(left_degree + 2, left_degree + right_degree+2):
-        bsm_name=f'BSM_{left_degree + 1}_{i}'
-        bsm_names.append(bsm_name)
-        links.append((bottleneck_right_name, bsm_name, router_names[i]))
-
-    # Generate the BSM nodes
-    bsm_nodes = [{Topology.NAME: bsm_name, Topology.TYPE: Topology.BSM_NODE, Topology.SEED: i, Topology.TEMPLATE: 'perfect_bsm'} for i, bsm_name in enumerate(bsm_names)]
-
-    # Generate the central controller
+    # Create the central controller
     if central:
         controller_name = 'central'
         controller_node = {Topology.NAME: controller_name, Topology.TYPE: Topology.CONTROLLER, Topology.SEED: 0}
 
-    for left_node_name, bsm_name, right_node_name in links:
-        # BSM QLINKs
-        qlinks.append({Topology.SRC: left_node_name, Topology.DST: bsm_name, Topology.DISTANCE: to_bsm_dist, Topology.ATTENUATION: qc_attn})
-        qlinks.append({Topology.SRC: right_node_name, Topology.DST: bsm_name, Topology.DISTANCE: to_bsm_dist, Topology.ATTENUATION:qc_attn})
+    bsm_nodes = []
+    qlinks = []
+    clinks = []
+    for i, (left, right) in enumerate(g.edges()):
+        left_name = graph_to_name[left]
+        right_name = graph_to_name[right]
+        bsm_name = bsm_name_func(left_name, right_name)
+        bsm_nodes.append({Topology.NAME: bsm_name, Topology.TYPE: Topology.BSM_NODE, Topology.SEED: i,
+                          Topology.TEMPLATE: 'perfect_bsm'})
 
-        # Classical Links to node to BSM
-        clinks.append({Topology.SRC: left_node_name, Topology.DST: bsm_name, Topology.DISTANCE: to_bsm_dist, Topology.DELAY: delay_ps})
-        clinks.append({Topology.SRC: right_node_name, Topology.DST: bsm_name, Topology.DISTANCE: to_bsm_dist, Topology.DELAY: delay_ps})
+        # Quantum Links (Node -> BSM <- Node)
+        qlinks.append({Topology.SRC: left_name, Topology.DST: bsm_name, Topology.DISTANCE: to_bsm_dist,
+                       Topology.ATTENUATION: qc_attn})
+        qlinks.append({Topology.SRC: right_name, Topology.DST: bsm_name, Topology.DISTANCE: to_bsm_dist,
+                       Topology.ATTENUATION: qc_attn})
 
-        # Classical Links from BSM to node
-        clinks.append({Topology.SRC: bsm_name, Topology.DST: left_node_name, Topology.DISTANCE: to_bsm_dist, Topology.DELAY: delay_ps})
-        clinks.append({Topology.SRC: bsm_name, Topology.DST: right_node_name, Topology.DISTANCE: to_bsm_dist, Topology.DELAY: delay_ps})
+        # Classical Links (Node <-> BSM <-> Node)
+        clinks.append({Topology.SRC: left_name, Topology.DST: bsm_name, Topology.DISTANCE: to_bsm_dist,
+                       Topology.DELAY: cc_delay_ps})
+        clinks.append({Topology.SRC: bsm_name, Topology.DST: left_name, Topology.DISTANCE: to_bsm_dist,
+                       Topology.DELAY: cc_delay_ps})
+        clinks.append({Topology.SRC: right_name, Topology.DST: bsm_name, Topology.DISTANCE: to_bsm_dist,
+                       Topology.DELAY: cc_delay_ps})
+        clinks.append({Topology.SRC: bsm_name, Topology.DST: right_name, Topology.DISTANCE: to_bsm_dist,
+                       Topology.DELAY: cc_delay_ps})
 
     if central:
-        for router_name in router_names:
-            clinks.append({Topology.SRC: router_name, Topology.DST: controller_name, Topology.DISTANCE: qc_length * 1000, Topology.DELAY: controller_delay})
-            clinks.append({Topology.SRC: controller_name, Topology.DST: router_name, Topology.DISTANCE: qc_length * 1000, Topology.DELAY: controller_delay})
-
-    if central:
+        for router in router_names:
+            clinks.append({Topology.SRC: controller_name, Topology.DST: router, Topology.DISTANCE: qc_length * 1000,
+                           Topology.DELAY: controller_delay})
+            clinks.append({Topology.SRC: router, Topology.DST: controller_name, Topology.DISTANCE: qc_length * 1000,
+                           Topology.DELAY: controller_delay})
         output_dict[Topology.ALL_NODE] = nodes + bsm_nodes + [controller_node]
     else:
         output_dict[Topology.ALL_NODE] = nodes + bsm_nodes
 
     output_dict[Topology.ALL_Q_CHANNEL] = qlinks
-
     router_clinks = generate_classical(router_names, cc_delay)
     clinks += router_clinks
     output_dict[Topology.ALL_C_CHANNEL] = clinks
-    output_dict[Topology.STOP_TIME] = int(stop * SECOND) if stop != float('inf') else int(1e18)
+    output_dict[Topology.STOP_TIME] = int(stop_time * SECOND) if stop_time != float('inf') else int(1e18)
     output_dict[Topology.FORMALISM] = formalism
 
-    output_dir = Path(directory)
+    output_dir = Path(output_directory)
     output_dir.mkdir(exist_ok=True)
 
-    with open(output_dir/output, 'w') as f:
+    with open(output_dir / output_file, 'w') as f:
         json.dump(output_dict, f)
+
+    return g, graph_to_name
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser('BottleneckTopology', 'Generate a JSON for the Bottleneck topology')
     parser.add_argument('--left_degree', '-ld', type=int, help='Number of nodes on the left end-node of the bottleneck', required=True)
     parser.add_argument('--right_degree', '-rd', type=int, help='Number of nodes on the right end-node of the bottleneck', required=True)
-    parser.add_argument('--bottleneck_node_size', '-bs', type=int, help='Number of memories on the bottleneck nodes.')
-    parser.add_argument('--endnode_size', '-es', type=int, help='Number of memories on the end nodes.', default=2)
     parser.add_argument('--qc_length', '-ql', type=float, help='Distance of the quantum link between nodes (km)', required=True)
     parser.add_argument('--qc_attn', '-qa', type=float, help='Attenuation of the link (dB/m)', default=0.0002)
     parser.add_argument('--cc_delay', '-cd', type=float, help='Const. delay of the classical channel (ms)', default='1')
@@ -116,5 +123,4 @@ if __name__ == '__main__':
     with open('template.json', 'r') as f:
         template = json.load(f)
 
-    main(args.left_degree, args.right_degree, args.bottleneck_node_size, args.endnode_size,
-         args.qc_length, args.qc_attn, args.cc_delay, args.out, args.directory, args.stop, args.formalism, template, args.central)
+    main(args.left_degree, args.right_degree, args.qc_length, args.qc_attn, args.cc_delay, args.out, args.directory, args.stop, args.formalism, template, args.central)

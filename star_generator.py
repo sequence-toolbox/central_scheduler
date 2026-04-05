@@ -1,89 +1,26 @@
 import argparse
 import json
-from pathlib import Path
+import networkx as nx
+from config_generator import generate_config
 
-from sequence.constants import SECOND
-from sequence.utils.config_generator import router_name_func, generate_nodes, bsm_name_func, generate_classical
+def build_graph(outer_nodes: int):
+    G = nx.star_graph(outer_nodes)
+    G.nodes[0]['node_type'] = 'switching'
+    for i in range(1, outer_nodes+1):
+        G.nodes[i]['node_type'] = 'processing'
+    return G
 
-from topology import CentralTopology as Topology
+def main(network_size, qc_length, qc_attn, cc_delay, output_file, output_directory, stop_time, formalism, node_template, central):
+    g = build_graph(network_size)
 
-def main(network_size, qc_length, qc_attn, delay, output_file, output_directory, stop_time, formalism, node_template, central):
-    output_dict = {}
-    output_dict[Topology.ALL_TEMPLATES] = node_template
+    graph_to_name = generate_config(g, qc_length, qc_attn, cc_delay, output_file, output_directory, stop_time, formalism, node_template, central)
 
-    # Network Info
-    cc_delay_ps = delay * 1e9
-    controller_delay = cc_delay_ps
-    to_bsm_dist: float = qc_length * 1000 / 2 # Convert to meters, get middle
-    leaf_degree = 1
-    internal_node_degree = network_size
-
-    # Generate the routers
-    router_names = [router_name_func(i) for i in range(network_size)]
-    nodes: list[dict] = generate_nodes(router_names, leaf_degree, 'perfect_router', measurement_fidelity=0.995, gate_fidelity=0.99)
-    for node in nodes:
-        print(node['name'])
-        if node['name'] == 'router_0':
-            node[Topology.MEMO_ARRAY_SIZE] = internal_node_degree
-
-
-    # Generate the BSM nodes
-    bsm_names = [bsm_name_func(0, j + 1) for j in range(network_size-1)]
-    bsm_nodes = [{Topology.NAME: bsm_name, Topology.TYPE: Topology.BSM_NODE, Topology.SEED: i, Topology.TEMPLATE: 'perfect_bsm'} for i, bsm_name in enumerate(bsm_names)]
-    print(f'BSM: {bsm_nodes}')
-
-    # Generate the central controller
-    if central:
-        controller_name = 'central'
-        controller_node = {Topology.NAME: controller_name, Topology.TYPE: Topology.CONTROLLER, Topology.SEED: 0}
-
-    # Generate the links
-    links = []
-    qlinks = []
-    clinks = []
-
-    for i in range(network_size - 1):
-        links.append((router_name_func(0), bsm_name_func(0, i + 1), router_name_func(i + 1)))
-
-    for left, bsm, right in links:
-        # Quantum Links (Node -> BSM <- Node)
-        qlinks.append({Topology.SRC: left, Topology.DST: bsm, Topology.DISTANCE: to_bsm_dist, Topology.ATTENUATION: qc_attn})
-        qlinks.append({Topology.SRC: right, Topology.DST: bsm, Topology.DISTANCE: to_bsm_dist, Topology.ATTENUATION: qc_attn})
-
-        # Classical Links (Node <-> BSM <-> Node)
-        clinks.append({Topology.SRC: left, Topology.DST: bsm, Topology.DISTANCE: to_bsm_dist, Topology.DELAY: cc_delay_ps})
-        clinks.append({Topology.SRC: right, Topology.DST: bsm, Topology.DISTANCE: to_bsm_dist, Topology.DELAY: cc_delay_ps})
-        clinks.append({Topology.SRC: bsm, Topology.DST: left, Topology.DISTANCE: to_bsm_dist, Topology.DELAY: cc_delay_ps})
-        clinks.append({Topology.SRC: bsm, Topology.DST: right, Topology.DISTANCE: to_bsm_dist, Topology.DELAY: cc_delay_ps})
-
-    if central:
-        for router_name in router_names:
-            clinks.append({Topology.SRC: router_name, Topology.DST: controller_name, Topology.DISTANCE: qc_length*1000, Topology.DELAY: controller_delay})
-            clinks.append({Topology.SRC: controller_name, Topology.DST: router_name, Topology.DISTANCE: qc_length * 1000, Topology.DELAY: controller_delay})
-
-    if central:
-        output_dict[Topology.ALL_NODE] = nodes + bsm_nodes + [controller_node]
-
-    else:
-        output_dict[Topology.ALL_NODE] = nodes + bsm_nodes
-
-    output_dict[Topology.ALL_Q_CHANNEL] = qlinks
-    router_clinks = generate_classical(router_names, delay)
-    clinks += router_clinks
-    output_dict[Topology.ALL_C_CHANNEL] = clinks
-    output_dict[Topology.STOP_TIME] = int(stop_time * SECOND) if stop_time != float('inf') else int(1e18)
-    output_dict[Topology.FORMALISM] = formalism
-
-    output_dir = Path(output_directory)
-    output_dir.mkdir(exist_ok=True)
-
-    with open(output_dir / output_file, 'w') as f:
-        json.dump(output_dict, f)
+    return g, graph_to_name
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser('StarTopology', 'Generate a JSON for the star topology')
-    parser.add_argument('--network_size', '-ns', type=int, help='Number of nodes in the network', required=True)
+    parser.add_argument('--outer_nodes', '-n', type=int, help='Number of outer nodes in the network', required=True)
     parser.add_argument('--qc_length', '-ql', type=float, help='Distance of the quantum link between nodes (km)', required=True)
     parser.add_argument('--qc_attn', '-qa', type=float, help='Attenuation of the link (dB/m)', default=0.0002)
     parser.add_argument('--cc_delay', '-cd', type=float, help='Const. delay of the classical channel (ms)', default='1')

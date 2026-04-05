@@ -32,6 +32,7 @@ class CentralController(ClassicalNode):
         self.network_timecards: dict[str, list[MemoryTimeCard]] = {}
         self.request_queue = []
         self.rejected_reservations = defaultdict(lambda: (0, [])) # identity -> (retry_count, [failed_nodes])
+        self.failed_reservations: list[Reservation] = []
 
     def start(self, request_queue):
         for traffic_request in request_queue:
@@ -112,14 +113,23 @@ class CentralController(ClassicalNode):
         retry_count, failed_nodes = self.rejected_reservations[reservation.identity]
         failed_nodes.append(node)
         self.rejected_reservations[reservation.identity] = (retry_count + 1, failed_nodes)
+
+        if retry_count >= 5:
+            self.failed_reservations.append(reservation)
+            return
+
         backoff_delay = reservation.end_time - reservation.start_time # 1 Timeslot
-        backoff_delay = (reservation.priority + 1) * backoff_delay # Priorty scaled timeslot
+        backoff_delay = (reservation.priority + 1) * backoff_delay # Priority scaled timeslot
         #backoff_delay = min((2 ** retry_count)*1e12, self.timeline.stop_time) # Exponential backoff 2^t * 1e12
         reservation.start_time = reservation.start_time + backoff_delay
         reservation.end_time = reservation.end_time + backoff_delay
 
         if reservation.path:
             raise Exception('Path should be empty')
+
+        if reservation.start_time >= self.timeline.stop_time:
+            self.failed_reservations.append(reservation)
+            return
 
         heappush(self.request_queue, (reservation.priority, reservation.start_time, reservation))
 
@@ -187,3 +197,6 @@ class CentralController(ClassicalNode):
 
     def get_rejected(self) -> list[tuple]:
         return [(identity, count, failed_nodes) for identity, (count, failed_nodes) in self.rejected_reservations.items()]
+
+    def get_failed(self):
+        return self.failed_reservations
