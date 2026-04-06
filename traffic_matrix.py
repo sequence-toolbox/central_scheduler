@@ -34,28 +34,28 @@ class TrafficMatrix:
 
         return src_dst, probs
 
-    def make_request_queue(self, n_requests: int, request_period: float, arrival_rate: float, memo_size: int, fidelity: float, entanglement_number: int, seed: int=0):
+    def make_reservation_queue(self, n_reservation: int, reservation_period: float, arrival_rate: float, memo_size: int, fidelity: float, entanglement_number: int, seed: int=0):
         rng = np.random.default_rng(seed)
         src_dst, probs = self.to_traffic_pattern()
         prob_cdf = list(accumulate(probs))
 
-        requests_queue = []
+        reservation_queue = []
         curr_time = 0.2 #[s] This is the start time.
 
-        for request_id in range(n_requests):
+        for reservation_id in range(n_reservation):
             index = bisect_left(prob_cdf, rng.uniform(0,1))
             index = min(index, len(src_dst) - 1)
             src, dst = src_dst[index]
             start_time = curr_time
-            end_time = curr_time + request_period
+            end_time = curr_time + reservation_period
             priority = int(rng.uniform(0, 3))
 
-            request = (request_id, src, dst,
+            reservation = (reservation_id, src, dst,
                        round(start_time*SECOND), round(end_time*SECOND),
                        memo_size, fidelity, entanglement_number, priority)
-            requests_queue.append(request)
+            reservation_queue.append(reservation)
             curr_time += rng.exponential(1.0 / arrival_rate) # Exp inter-arrival time.
-        return requests_queue
+        return reservation_queue
 
     def plot_traffic_matrix(self, title: str = 'Traffic Matrix'):
         fig, ax = plt.subplots(figsize=(max(6, self.nodes * 0.6), max(5, self.nodes * 0.5)))
@@ -77,6 +77,6 @@ class TrafficMatrix:
                     ax.text(j, i, str(val), ha='center', va='center',
                             color='white' if val > self.matrix.max() / 2 else 'black')
 
-        fig.colorbar(im, ax=ax, label='Request Count')
+        fig.colorbar(im, ax=ax, label='Reservation Count')
         plt.tight_layout()
         plt.show()

@@ -30,28 +30,28 @@ class CentralController(ClassicalNode):
         super().__init__(name, timeline)
         self.graph: Graph | None = None
         self.network_timecards: dict[str, list[MemoryTimeCard]] = {}
-        self.request_queue = []
+        self.reservation_queue = []
         self.num_reservations = 0
         self.rejected_reservations = defaultdict(lambda: (0, [])) # identity -> (retry_count, [failed_nodes])
         self.failed_reservations: list[Reservation] = []
         self.approved_reservations = []
 
-    def start(self, request_queue):
-        for traffic_request in request_queue:
+    def start(self, reservation_queue):
+        for traffic_request in reservation_queue:
             id, src_name, dst_name, start_time, end_time, memo_size, fidelity, entanglement_number, priority = traffic_request
             reservation = Reservation(src_name, dst_name, start_time, end_time, memo_size, fidelity,
                           entanglement_number, id, priority)
 
-            request = (reservation.priority, reservation.start_time, reservation)
-            heappush(self.request_queue, request)
-        self.num_reservations = len(request_queue)
+            reservation = (reservation.priority, reservation.start_time, reservation)
+            heappush(self.reservation_queue, reservation)
+        self.num_reservations = len(reservation_queue)
         self.process_queue()
 
     def process_queue(self):
 
-        while self.request_queue:
-            request: tuple[int, int, Reservation] = heappop(self.request_queue)
-            _, _, reservation = request
+        while self.reservation_queue:
+            reservation: tuple[int, int, Reservation] = heappop(self.reservation_queue)
+            _, _, reservation = reservation
             result: None | Reservation = self.schedule_reservation(reservation)
             if result:
                 self.approved_reservations.append(result)
@@ -125,7 +125,7 @@ class CentralController(ClassicalNode):
         if reservation.path:
             raise Exception('Path should be empty')
 
-        heappush(self.request_queue, (reservation.priority, reservation.start_time, reservation))
+        heappush(self.reservation_queue, (reservation.priority, reservation.start_time, reservation))
 
 
     def receive_message(self, src: str, msg: Message) -> None:
@@ -139,7 +139,7 @@ class CentralController(ClassicalNode):
                 raise Exception(f'Received unexpected message: {msg.msg_type} from {src}')
 
     def _schedule(self, node: str, reservation: Reservation) -> bool:
-        """Method to attempt a reservation request. If an attempt succeeded, return True; otherwise, return False.
+        """Method to attempt a reservation. If an attempt succeeded, return True; otherwise, return False.
 
         Args:
             reservation (Reservation): reservation to approve or reject.

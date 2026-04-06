@@ -1,9 +1,8 @@
-from flask import request
-from babel.util import missing
+import sched
 import json
 import os
 import time
-
+import multiprocessing
 import pandas as pd
 from sequence.constants import BELL_DIAGONAL_STATE_FORMALISM, SINGLE_HERALDED
 from sequence.entanglement_management.generation import EntanglementGenerationB, EntanglementGenerationA
@@ -28,14 +27,14 @@ from traffic_matrix import TrafficMatrix
 
 
 def get_nodes(config_file: str) -> list:
-    """Return a list of node names given a SeQUeNCe conifg."""
+    """Return a list of node names given a SeQUeNCe config."""
     with open(f'config/{config_file}', 'r') as f:
         config = json.load(f)
     nodes = [n['name'] for n in config['nodes'] if n['type'] == 'QuantumRouter']
     return nodes
 
 
-def run_simulation(request_queue, config_file, stop_time, logging=False):
+def run_simulation(reservation_queue, config_file, stop_time, logging=False):
     qc_freq = 1e11
     EntanglementGenerationB.set_global_type(SINGLE_HERALDED)
     EntanglementGenerationA.set_global_type(SINGLE_HERALDED)
@@ -75,7 +74,7 @@ def run_simulation(request_queue, config_file, stop_time, logging=False):
 
     # Schedule the central controller to process roughly after the nodes give their heartbeat.
     central_controller: CentralController = topo.get_nodes_by_type('Controller')[0]
-    process = Process(central_controller, 'start', [request_queue])
+    process = Process(central_controller, 'start', [reservation_queue])
     event = Event(2e10, process)
     central_controller.timeline.schedule(event)
 
@@ -108,7 +107,7 @@ def run_simulation(request_queue, config_file, stop_time, logging=False):
             lambda i: central_controller.rejected_reservations.get(i, (0, None))[1]
         )
 
-        original_start_times = {r[0]: r[3] for r in request_queue}
+        original_start_times = {r[0]: r[3] for r in reservation_queue}
         df['original_start_time'] = df['identity'].map(original_start_times)
         df['delayed'] = df['start_time'] - df['original_start_time']
 
@@ -127,28 +126,32 @@ def run_simulation(request_queue, config_file, stop_time, logging=False):
     print(f'NUM Failed: {len(failed_ids)}')
     print(f'NUM Delivered: {len(delivered_res_ids)}')
     print(f'Total Reservations: {len(failed_ids) + len(delivered_res_ids)}')
-    queue_ids = set([r[0] for r in request_queue])
+    queue_ids = set([r[0] for r in reservation_queue])
     missing_ids = queue_ids - (delivered_res_ids | failed_ids) # Approved and never delivered (Success on schedule, but never delivered a pair)
     print(f'Missing {len(missing_ids)} reservations')
 
     unfulfilled_ids = missing_ids | failed_ids
 
+    queue_lut = {r[0]: r for r in reservation_queue}
     approved_lut = {r.identity: r for r in central_controller.approved_reservations}
     unfulfilled_rows = []
     for ident in unfulfilled_ids:
-        res: Reservation = approved_lut.get(ident)
+        res: Reservation = queue_lut.get(ident)
+        scheduled_res: Reservation = approved_lut.get(ident)
         retry_count, failed_nodes = central_controller.rejected_reservations.get(ident, (0, []))
         unfulfilled_rows.append({
-            'node': res.initiator,
+            'node': scheduled_res.initiator,
             'identity': ident,
-            'initiator': res.initiator,
-            'responder': res.responder,
-            'priority': res.priority,
-            'start_time': res.start_time,
-            'end_time': res.end_time,
-            'reserved_time': res.end_time - res.start_time,
-            'path_length': len(res.path),
-            'requested_pairs': res.entanglement_number,
+            'initiator': scheduled_res.initiator,
+            'responder': scheduled_res.responder,
+            'priority': scheduled_res.priority,
+            'start_time': scheduled_res.start_time,
+            'end_time': scheduled_res.end_time,
+            'original_start_time': res.start_time,
+            'delayed': scheduled_res.start_time - res.start_time,
+            'reserved_time': scheduled_res.end_time - scheduled_res.start_time,
+            'path_length': len(scheduled_res.path),
+            'requested_pairs': scheduled_res.entanglement_number,
             'served_pairs': 0,
             'fulfilled': False,
             'failed': True,
@@ -159,11 +162,11 @@ def run_simulation(request_queue, config_file, stop_time, logging=False):
     if unfulfilled_rows:
         df = pd.concat([df, pd.DataFrame(unfulfilled_rows)], ignore_index=True)
 
-    assert(df['identity'].nunique() == len(request_queue)) # Assert the number of unique id's is the len of request queue
+    assert(df['identity'].nunique() == len(reservation_queue)) # Assert the number of unique id's is the len of reservation queue
     return df
 
 
-def main(topology: str):
+def main(topology: str, queue_size: int):
     with open('template.json', 'r') as f:
         template = json.load(f)
 
@@ -201,19 +204,17 @@ def main(topology: str):
             M_traffic = TrafficMatrix(['router_x'])
 
 
-    request_queue = M_traffic.make_request_queue(100, 1, 50, 1, 0.6, 100, seed=5)
+    reservation_queue = M_traffic.make_reservation_queue(queue_size, 1, 50, 1, 0.6, 100, seed=5)
 
-    df = run_simulation(request_queue, config_file, 500e12, logging=False)
-    df = df[df['node'] == df['initiator']]
-    print(df['identity'].nunique())
+    df = run_simulation(reservation_queue, config_file, 1000e12, logging=False)
 
     df.to_csv(f'output_{topology}.csv', index=False)
 
 
 if __name__ == '__main__':
-    main(topology='bottleneck')
-    main(topology='grid')
-    main(topology='fat_tree')
-    main(topology='star')
+    main(topology='bottleneck', queue_size=100)
+    main(topology='grid', queue_size=100)
+    main(topology='fat_tree', queue_size=100)
+    main(topology='star', queue_size=100)
 
 
