@@ -80,4 +80,3 @@ class TrafficMatrix:
         fig.colorbar(im, ax=ax, label='Reservation Count')
         plt.tight_layout()
         plt.savefig(f'{name}.pdf', dpi=600)
-        plt.show()
