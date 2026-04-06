@@ -173,28 +173,28 @@ def main(topology: str, queue_size: int):
     match topology:
         case 'bottleneck':
             config_file = 'bottleneck_4.json'
-            g, g_to_name = bottleneck_gen(4, 4, 10,0.0002,1, config_file, 'config', 500e12, 'bell_diagonal', template, True)
+            g, g_to_name = bottleneck_gen(10, 19, 10,0.0002,1, config_file, 'config', 1000e12, 'bell_diagonal', template, True)
             M_traffic = TrafficMatrix.from_graph(g, g_to_name)
             M_traffic.generate_poisson(lam=5, seed=0)
             M_traffic.plot_traffic_matrix('Bottleneck 4')
 
         case 'grid':
             config_file = 'grid_25.json'
-            g, g_to_name = grid_gen(5, 5, 10, 0.0002,1, config_file, 'config', 500e12, 'bell_diagonal', template, True)
+            g, g_to_name = grid_gen(5, 5, 10, 0.0002,1, config_file, 'config', 1000e12, 'bell_diagonal', template, True)
             M_traffic = TrafficMatrix.from_graph(g, g_to_name)
             M_traffic.generate_poisson(lam=5, seed=1)
             M_traffic.plot_traffic_matrix(title='5x5 Grid')
 
         case 'fat_tree':
             config_file = 'fat_tree_5_2.json'
-            g, g_to_name = ft_gen(5,2, 10, 0.0002, 1, config_file, 'config', 500e12, 'bell_diagonal', template, True)
+            g, g_to_name = ft_gen(5,2, 10, 0.0002, 1, config_file, 'config', 1000e12, 'bell_diagonal', template, True)
             M_traffic = TrafficMatrix.from_graph(g, g_to_name)
             M_traffic.generate_poisson(lam=5, seed=2)
             M_traffic.plot_traffic_matrix(title='Fat Tree k=5, n=2')
 
         case 'star':
             config_file = 'star_20.json'
-            g, g_to_name = star_gen(25, 10, 0.0002, 1, config_file, 'config', 500e12, 'bell_diagonal', template, True)
+            g, g_to_name = star_gen(25, 10, 0.0002, 1, config_file, 'config', 1000e12, 'bell_diagonal', template, True)
             M_traffic = TrafficMatrix.from_graph(g, g_to_name)
             M_traffic.generate_poisson(lam=5, seed=3)
             M_traffic.plot_traffic_matrix(title='Star 25')
