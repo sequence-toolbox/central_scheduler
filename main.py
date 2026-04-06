@@ -136,7 +136,7 @@ def run_simulation(reservation_queue, config_file, stop_time, logging=False):
     approved_lut = {r.identity: r for r in central_controller.approved_reservations}
     unfulfilled_rows = []
     for ident in unfulfilled_ids:
-        res: Reservation = queue_lut.get(ident)
+        _, _, _, res_start_time, *_ = queue_lut.get(ident)
         scheduled_res: Reservation = approved_lut.get(ident)
         retry_count, failed_nodes = central_controller.rejected_reservations.get(ident, (0, []))
         unfulfilled_rows.append({
@@ -147,8 +147,8 @@ def run_simulation(reservation_queue, config_file, stop_time, logging=False):
             'priority': scheduled_res.priority,
             'start_time': scheduled_res.start_time,
             'end_time': scheduled_res.end_time,
-            'original_start_time': res.start_time,
-            'delayed': scheduled_res.start_time - res.start_time,
+            'original_start_time': res_start_time,
+            'delayed': scheduled_res.start_time - res_start_time,
             'reserved_time': scheduled_res.end_time - scheduled_res.start_time,
             'path_length': len(scheduled_res.path),
             'requested_pairs': scheduled_res.entanglement_number,
