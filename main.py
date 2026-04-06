@@ -208,13 +208,12 @@ def main(topology: str, queue_size: int):
 
     df = run_simulation(reservation_queue, config_file, 1000e12, logging=False)
 
-    df.to_csv(f'output_{topology}.csv', index=False)
+    df.to_csv(f'output_{topology}_{queue_size}.csv', index=False)
 
 
 if __name__ == '__main__':
-    main(topology='bottleneck', queue_size=100)
-    main(topology='grid', queue_size=100)
-    main(topology='fat_tree', queue_size=100)
-    main(topology='star', queue_size=100)
-
-
+    for queue_size in [10,100,1000]:
+        main(topology='bottleneck', queue_size=queue_size)
+        main(topology='grid', queue_size=queue_size)
+        main(topology='fat_tree', queue_size=queue_size)
+        main(topology='star', queue_size=queue_size)
