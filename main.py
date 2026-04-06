@@ -1,3 +1,5 @@
+from flask import request
+from babel.util import missing
 import json
 import os
 import time
@@ -10,6 +12,7 @@ from sequence.kernel.event import Event
 from sequence.kernel.process import Process
 from sequence.kernel.quantum_manager import QuantumManager as qm
 from sequence.network_management.network_manager import NetworkManager as nm
+from sequence.network_management.reservation import Reservation
 from sequence.topology.node import Node
 from sequence.utils import log
 
@@ -93,7 +96,7 @@ def run_simulation(request_queue, config_file, stop_time, logging=False):
                                 'throughput': throughput,
                                 'completion_time': completion_time, 'fulfilled': fulfilled, 'path_length': path_length,
                                 'first_pair': first_pair, 'avg_fidelity': avg_fidelity, 'std_fidelity': std_fidelity,
-                                'avg_duration': avg_duration, 'std_duration': std_duration})
+                                'avg_duration': avg_duration, 'std_duration': std_duration, 'failed': False})
 
     df = pd.DataFrame(results)
     try:
@@ -114,13 +117,49 @@ def run_simulation(request_queue, config_file, stop_time, logging=False):
         print(f'There is likely no pairs generated: {e}')
 
     delivered_res_ids = set(df['identity']) if not df.empty else set()
+    rejected_reservations = central_controller.get_rejected()
+    rejected_ids = set([r[0] for r in rejected_reservations])
 
-    """rejected = []
-    for reservation in request_queue:
-        ident, src, dst, start, memo_size, fidelity, ent_num, priority = reservation
-        if not ident in delivered_res_ids:
-            pass"""
+    # Reservations that were rejected and never delivered. (Too many retries caused the reservation to happen after end time)
+    failed_ids = rejected_ids - delivered_res_ids
+    assert failed_ids.isdisjoint(delivered_res_ids)
 
+    print(f'NUM Failed: {len(failed_ids)}')
+    print(f'NUM Delivered: {len(delivered_res_ids)}')
+    print(f'Total Reservations: {len(failed_ids) + len(delivered_res_ids)}')
+    queue_ids = set([r[0] for r in request_queue])
+    missing_ids = queue_ids - (delivered_res_ids | failed_ids) # Approved and never delivered (Success on schedule, but never delivered a pair)
+    print(f'Missing {len(missing_ids)} reservations')
+
+    unfulfilled_ids = missing_ids | failed_ids
+
+    approved_lut = {r.identity: r for r in central_controller.approved_reservations}
+    unfulfilled_rows = []
+    for ident in unfulfilled_ids:
+        res: Reservation = approved_lut.get(ident)
+        retry_count, failed_nodes = central_controller.rejected_reservations.get(ident, (0, []))
+        unfulfilled_rows.append({
+            'node': res.initiator,
+            'identity': ident,
+            'initiator': res.initiator,
+            'responder': res.responder,
+            'priority': res.priority,
+            'start_time': res.start_time,
+            'end_time': res.end_time,
+            'reserved_time': res.end_time - res.start_time,
+            'path_length': len(res.path),
+            'requested_pairs': res.entanglement_number,
+            'served_pairs': 0,
+            'fulfilled': False,
+            'failed': True,
+            'retries': retry_count,
+            'failing_nodes': failed_nodes,
+        })
+
+    if unfulfilled_rows:
+        df = pd.concat([df, pd.DataFrame(unfulfilled_rows)], ignore_index=True)
+
+    assert(df['identity'].nunique() == len(request_queue)) # Assert the number of unique id's is the len of request queue
     return df
 
 
@@ -162,13 +201,13 @@ def main(topology: str):
             M_traffic = TrafficMatrix(['router_x'])
 
 
-    request_queue = M_traffic.make_request_queue(100, 1, 50, 1, 0.7, 100, seed=5)
+    request_queue = M_traffic.make_request_queue(100, 1, 50, 1, 0.6, 100, seed=5)
 
     df = run_simulation(request_queue, config_file, 500e12, logging=False)
     df = df[df['node'] == df['initiator']]
     print(df['identity'].nunique())
 
-    df.to_csv(f'output_{topology}.csv')
+    df.to_csv(f'output_{topology}.csv', index=False)
 
 
 if __name__ == '__main__':

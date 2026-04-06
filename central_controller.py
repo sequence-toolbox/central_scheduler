@@ -31,8 +31,10 @@ class CentralController(ClassicalNode):
         self.graph: Graph | None = None
         self.network_timecards: dict[str, list[MemoryTimeCard]] = {}
         self.request_queue = []
+        self.num_reservations = 0
         self.rejected_reservations = defaultdict(lambda: (0, [])) # identity -> (retry_count, [failed_nodes])
         self.failed_reservations: list[Reservation] = []
+        self.approved_reservations = []
 
     def start(self, request_queue):
         for traffic_request in request_queue:
@@ -42,20 +44,19 @@ class CentralController(ClassicalNode):
 
             request = (reservation.priority, reservation.start_time, reservation)
             heappush(self.request_queue, request)
-
+        self.num_reservations = len(request_queue)
         self.process_queue()
 
     def process_queue(self):
-        approved = []
 
         while self.request_queue:
             request: tuple[int, int, Reservation] = heappop(self.request_queue)
             _, _, reservation = request
-            result = self.schedule_reservation(reservation)
+            result: None | Reservation = self.schedule_reservation(reservation)
             if result:
-                approved.append(result)
-
-        for reservation in approved:
+                self.approved_reservations.append(result)
+        assert len(self.approved_reservations) == self.num_reservations # Ensure everything was scheduled
+        for reservation in self.approved_reservations:
             process = Process(self, 'send_approval', [reservation])
             event = Event(reservation.start_time - 5e10, process)
             self.timeline.schedule(event)
@@ -112,11 +113,8 @@ class CentralController(ClassicalNode):
 
         retry_count, failed_nodes = self.rejected_reservations[reservation.identity]
         failed_nodes.append(node)
-        self.rejected_reservations[reservation.identity] = (retry_count + 1, failed_nodes)
-
-        if retry_count >= 5:
-            self.failed_reservations.append(reservation)
-            return
+        retry_count += 1
+        self.rejected_reservations[reservation.identity] = (retry_count, failed_nodes)
 
         backoff_delay = reservation.end_time - reservation.start_time # 1 Timeslot
         backoff_delay = (reservation.priority + 1) * backoff_delay # Priority scaled timeslot
@@ -126,10 +124,6 @@ class CentralController(ClassicalNode):
 
         if reservation.path:
             raise Exception('Path should be empty')
-
-        if reservation.start_time >= self.timeline.stop_time:
-            self.failed_reservations.append(reservation)
-            return
 
         heappush(self.request_queue, (reservation.priority, reservation.start_time, reservation))
 
@@ -197,6 +191,3 @@ class CentralController(ClassicalNode):
 
     def get_rejected(self) -> list[tuple]:
         return [(identity, count, failed_nodes) for identity, (count, failed_nodes) in self.rejected_reservations.items()]
-
-    def get_failed(self):
-        return self.failed_reservations
