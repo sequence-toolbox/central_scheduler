@@ -57,7 +57,7 @@ class TrafficMatrix:
             curr_time += rng.exponential(1.0 / arrival_rate) # Exp inter-arrival time.
         return reservation_queue
 
-    def plot_traffic_matrix(self, title: str = 'Traffic Matrix'):
+    def plot_traffic_matrix(self, title: str = 'Traffic Matrix', name='output'):
         fig, ax = plt.subplots(figsize=(max(6, self.nodes * 0.6), max(5, self.nodes * 0.5)))
         im = ax.imshow(self.matrix, cmap='Purples')
 
@@ -79,4 +79,5 @@ class TrafficMatrix:
 
         fig.colorbar(im, ax=ax, label='Reservation Count')
         plt.tight_layout()
+        plt.savefig(f'{name}.pdf', dpi=600)
         plt.show()
