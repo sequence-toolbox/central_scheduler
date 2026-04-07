@@ -1,4 +1,3 @@
-import sched
 import json
 import os
 import time
@@ -215,7 +214,7 @@ def main(topology: str, queue_size: int, arrival_distribution: str):
 if __name__ == '__main__':
     topologies = ['bottleneck', 'grid', 'fat_tree', 'star']
     arrival_distributions = ['poisson']
-    queue_sizes = [10, 100, 1000]
+    queue_sizes = [10, 100, 1000, 10000, 100000]
     run_parallel = True
 
     for arrival_distribution in arrival_distributions:
