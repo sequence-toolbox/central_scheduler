@@ -208,7 +208,7 @@ def main(topology: str, queue_size: int):
 
     df = run_simulation(reservation_queue, config_file, 1000e12, logging=False)
 
-    df.to_csv(f'output_{topology}_{queue_size}.csv', index=False)
+    df.to_csv(f'output/output_{topology}_{queue_size}.csv', index=False)
 
 
 if __name__ == '__main__':
