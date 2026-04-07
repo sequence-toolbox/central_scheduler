@@ -166,7 +166,7 @@ def run_simulation(reservation_queue, config_file, stop_time, logging=False):
     return df
 
 
-def main(topology: str, queue_size: int):
+def main(topology: str, queue_size: int, arrival_distribution: str):
     with open('template.json', 'r') as f:
         template = json.load(f)
 
@@ -204,16 +204,20 @@ def main(topology: str, queue_size: int):
             M_traffic = TrafficMatrix(['router_x'])
 
 
-    reservation_queue = M_traffic.make_reservation_queue(queue_size, 1, 50, 1, 0.6, 100, seed=5)
+    reservation_queue = M_traffic.make_reservation_queue(arrival_distribution, queue_size, 1, 50, 1, 0.6, 100, seed=5)
 
     df = run_simulation(reservation_queue, config_file, 1000e12, logging=False)
 
-    df.to_csv(f'output/output_{topology}_{queue_size}.csv', index=False)
+    df.to_csv(f'output/output_{topology}_{queue_size}_{arrival_distribution}.csv', index=False)
 
 
 if __name__ == '__main__':
-    for queue_size in [10,100,1000]:
-        main(topology='bottleneck', queue_size=queue_size)
-        main(topology='grid', queue_size=queue_size)
-        main(topology='fat_tree', queue_size=queue_size)
-        main(topology='star', queue_size=queue_size)
+    for arrival_distribution in ['bernoulli', 'poisson']:
+        for queue_size in [10,100,1000]:
+            main(topology='bottleneck', queue_size=queue_size, arrival_distribution=arrival_distribution)
+            main(topology='grid', queue_size=queue_size, arrival_distribution=arrival_distribution)
+            main(topology='fat_tree', queue_size=queue_size, arrival_distribution=arrival_distribution)
+            main(topology='star', queue_size=queue_size, arrival_distribution=arrival_distribution)
+            #main(topology='clos', queue_size=queue_size, arrival_distribution=arrival_distribution)
+            #main(topology='bcube', queue_size=queue_size, arrival_distribution=arrival_distribution)
+            #main(topology='qfly', queue_size=queue_size, arrival_distribution=arrival_distribution)

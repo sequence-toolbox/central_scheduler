@@ -34,7 +34,7 @@ class TrafficMatrix:
 
         return src_dst, probs
 
-    def make_reservation_queue(self, n_reservation: int, reservation_period: float, arrival_rate: float, memo_size: int, fidelity: float, entanglement_number: int, seed: int=0):
+    def make_reservation_queue(self, arrival_distribution, n_reservation: int, reservation_period: float, arrival_rate: float, memo_size: int, fidelity: float, entanglement_number: int, seed: int=0):
         rng = np.random.default_rng(seed)
         src_dst, probs = self.to_traffic_pattern()
         prob_cdf = list(accumulate(probs))
@@ -54,7 +54,10 @@ class TrafficMatrix:
                        round(start_time*SECOND), round(end_time*SECOND),
                        memo_size, fidelity, entanglement_number, priority)
             reservation_queue.append(reservation)
-            curr_time += rng.exponential(1.0 / arrival_rate) # Exp inter-arrival time.
+            if arrival_distribution == 'poisson':
+                curr_time += rng.exponential(1.0 / arrival_rate) # Exp inter-arrival time.
+            elif arrival_distribution == 'bernoulli':
+                curr_time += rng.geometric(arrival_rate)
         return reservation_queue
 
     def plot_traffic_matrix(self, title: str = 'Traffic Matrix', name='output'):
