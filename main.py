@@ -4,6 +4,7 @@ import os
 import time
 import multiprocessing
 import pandas as pd
+import itertools
 from sequence.constants import BELL_DIAGONAL_STATE_FORMALISM, SINGLE_HERALDED
 from sequence.entanglement_management.generation import EntanglementGenerationB, EntanglementGenerationA
 from sequence.entanglement_management.swapping import EntanglementSwappingA, EntanglementSwappingB
@@ -212,12 +213,20 @@ def main(topology: str, queue_size: int, arrival_distribution: str):
 
 
 if __name__ == '__main__':
-    for arrival_distribution in ['bernoulli', 'poisson']:
-        for queue_size in [10,100,1000]:
-            main(topology='bottleneck', queue_size=queue_size, arrival_distribution=arrival_distribution)
-            main(topology='grid', queue_size=queue_size, arrival_distribution=arrival_distribution)
-            main(topology='fat_tree', queue_size=queue_size, arrival_distribution=arrival_distribution)
-            main(topology='star', queue_size=queue_size, arrival_distribution=arrival_distribution)
-            #main(topology='clos', queue_size=queue_size, arrival_distribution=arrival_distribution)
-            #main(topology='bcube', queue_size=queue_size, arrival_distribution=arrival_distribution)
-            #main(topology='qfly', queue_size=queue_size, arrival_distribution=arrival_distribution)
+    topologies = ['bottleneck', 'grid', 'fat_tree', 'star']
+    arrival_distributions = ['poisson']
+    queue_sizes = [10, 100, 1000]
+    run_parallel = True
+
+    for arrival_distribution in arrival_distributions:
+        for queue_size in queue_sizes:
+            if run_parallel:
+                with multiprocessing.Pool(processes=multiprocessing.cpu_count()) as pool:
+                    pool.starmap(main, itertools.product(topologies, [queue_size], [arrival_distribution]))
+            else:
+                for topology in topologies:
+                    main(topology=topology, queue_size=queue_size, arrival_distribution=arrival_distribution)
+                # main(topology='bottleneck', queue_size=queue_size, arrival_distribution=arrival_distribution)
+                # main(topology='grid', queue_size=queue_size, arrival_distribution=arrival_distribution)
+                # main(topology='fat_tree', queue_size=queue_size, arrival_distribution=arrival_distribution)
+                # main(topology='star', queue_size=queue_size, arrival_distribution=arrival_distribution)
