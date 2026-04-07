@@ -21,6 +21,7 @@ from fat_tree_generator import main as ft_gen
 from saga_network_manager import SagaNetworkManager
 from star_generator import main as star_gen
 from bottleneck_generator import main as bottleneck_gen
+from bcube_generator import main as bcube_gen
 from grid_generator import main as grid_gen
 from topology import CentralTopology
 from traffic_matrix import TrafficMatrix
@@ -199,6 +200,13 @@ def main(topology: str, queue_size: int, arrival_distribution: str):
             M_traffic.generate_poisson(lam=5, seed=3)
             M_traffic.plot_traffic_matrix(title=f'Star 25, res={queue_size}', name='star20')
 
+        case 'bcube':
+            config_file = 'bcube_1_5.json'
+            g, g_to_name = bcube_gen(1, 5, 10, 0.0002, 1, config_file, 'config', 1000e12, 'bell_diagonal', template, True)
+            M_traffic = TrafficMatrix.from_graph(g, g_to_name)
+            M_traffic.generate_poisson(lam=5, seed=3)
+            M_traffic.plot_traffic_matrix(title=f'BCube k=1 n=5, res={queue_size}', name='bcube25')
+
         case _:
             config_file = ''
             M_traffic = TrafficMatrix(['router_x'])
@@ -212,7 +220,7 @@ def main(topology: str, queue_size: int, arrival_distribution: str):
 
 
 if __name__ == '__main__':
-    topologies = ['bottleneck', 'grid', 'fat_tree', 'star']
+    topologies = ['bottleneck', 'grid', 'fat_tree', 'star', 'bcube']
     arrival_distributions = ['poisson']
     queue_sizes = [10, 100, 1000, 10000, 100000]
     run_parallel = True
