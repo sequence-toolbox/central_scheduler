@@ -123,12 +123,12 @@ def run_simulation(reservation_queue, config_file, stop_time, logging=False):
     failed_ids = rejected_ids - delivered_res_ids
     assert failed_ids.isdisjoint(delivered_res_ids)
 
-    print(f'NUM Failed: {len(failed_ids)}')
-    print(f'NUM Delivered: {len(delivered_res_ids)}')
-    print(f'Total Reservations: {len(failed_ids) + len(delivered_res_ids)}')
+    #print(f'NUM Failed: {len(failed_ids)}')
+    #print(f'NUM Delivered: {len(delivered_res_ids)}')
+    #print(f'Total Reservations: {len(failed_ids) + len(delivered_res_ids)}')
     queue_ids = set([r[0] for r in reservation_queue])
     missing_ids = queue_ids - (delivered_res_ids | failed_ids) # Approved and never delivered (Success on schedule, but never delivered a pair)
-    print(f'Missing {len(missing_ids)} reservations')
+    #print(f'Missing {len(missing_ids)} reservations')
 
     unfulfilled_ids = missing_ids | failed_ids
 
