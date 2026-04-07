@@ -226,7 +226,3 @@ if __name__ == '__main__':
             else:
                 for topology in topologies:
                     main(topology=topology, queue_size=queue_size, arrival_distribution=arrival_distribution)
-                # main(topology='bottleneck', queue_size=queue_size, arrival_distribution=arrival_distribution)
-                # main(topology='grid', queue_size=queue_size, arrival_distribution=arrival_distribution)
-                # main(topology='fat_tree', queue_size=queue_size, arrival_distribution=arrival_distribution)
-                # main(topology='star', queue_size=queue_size, arrival_distribution=arrival_distribution)
