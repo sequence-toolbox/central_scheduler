@@ -1,9 +1,9 @@
 import os
-import glob
-import pandas as pd
 import numpy as np
 import matplotlib as mpl
 import matplotlib.pyplot as plt
+
+from output_saga_analysis_common import read_data
 
 # data parameters
 DATA_DIR = 'output_saga_cluster'
@@ -14,49 +14,15 @@ colors = mpl.color_sequences['tab10']
 output_dir = 'output_saga_cluster_analysis'
 
 
-data_files = glob.glob(f'{DATA_DIR}/*.csv')
-
-# read relevant data from each file
-meta_df = pd.DataFrame({'topology': [], 'queue_size': [], 'arrival_distribution': [], 'df_idx': []})
-data_dfs = []
-for i, file in enumerate(data_files):
-    print(f'Processing file {i+1}/{len(data_files)}: {file}')
-    file_basename = os.path.splitext(os.path.basename(file))[0]
-    file_parts = file_basename.split('_')
-
-    # read data from filename
-    topology = file_parts[1:-2]
-    if len(topology) == 1:
-        topology = topology[0]
-    else:
-        topology = '_'.join(topology)
-    queue_size = int(file_parts[-2])
-    arrival_distribution = file_parts[-1]
-
-    # read data from file if small enough
-    if queue_size <= max_queue_size:
-        df = pd.read_csv(file)
-        data_dfs.append(df)
-    else:
-        print(f'\tSkipping file due to queue size {queue_size} greater than {max_queue_size}')
-        data_dfs.append(pd.DataFrame())
-
-    new_row = pd.DataFrame({'topology': [topology],
-                            'queue_size': [queue_size],
-                            'arrival_distribution': [arrival_distribution],
-                            'df_idx': [i]})
-    meta_df = pd.concat([meta_df, new_row])
-
-meta_df.reset_index(drop=True, inplace=True)
-
+meta_df, data_dfs = read_data(DATA_DIR, max_queue_size)
 
 # compute cdf of reservation delay for each priority
 # make separated plots for each topology, as well as topology-combined plots
-target_queue_size = 100
+target_queue_size = 10000
 unique_topologies = meta_df['topology'].unique()
-output_dir_topo = os.path.join(output_dir, 'separated_by_topo', f'queue_size_{target_queue_size}')
+output_dir_topo = os.path.join(output_dir, 'delay_analysis', 'separated_by_topo', f'queue_size_{target_queue_size}')
 os.makedirs(output_dir_topo, exist_ok=True)
-output_dir_combined = os.path.join(output_dir, 'combined', f'queue_size_{target_queue_size}')
+output_dir_combined = os.path.join(output_dir, 'delay_analysis', 'combined', f'queue_size_{target_queue_size}')
 os.makedirs(output_dir_combined, exist_ok=True)
 
 # combined figure
