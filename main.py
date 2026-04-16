@@ -2,6 +2,8 @@ import json
 import os
 import time
 import multiprocessing
+
+import numpy as np
 import pandas as pd
 import itertools
 from sequence.constants import BELL_DIAGONAL_STATE_FORMALISM, SINGLE_HERALDED
@@ -168,7 +170,7 @@ def run_simulation(reservation_queue, config_file, stop_time, logging=False):
     return df
 
 
-def main(topology: str, queue_size: int, arrival_distribution: str):
+def main(topology: str, queue_size: int, arrival_distribution: str, arrival_rate: float=50):
     with open('template.json', 'r') as f:
         template = json.load(f)
 
@@ -220,25 +222,29 @@ def main(topology: str, queue_size: int, arrival_distribution: str):
             M_traffic = TrafficMatrix(['router_x'])
 
 
-    reservation_queue = M_traffic.make_reservation_queue(arrival_distribution, queue_size, 1, 50, 1, 0.6, 100, seed=5)
+    reservation_queue = M_traffic.make_reservation_queue(arrival_distribution, queue_size, 1, arrival_rate, 1, 0.6, 100, seed=5)
 
-    df = run_simulation(reservation_queue, config_file, 1000e12, logging=False)
+    df = run_simulation(reservation_queue, config_file, 50000e12, logging=False)
 
-    df.to_csv(f'output/output_{topology}_{queue_size}_{arrival_distribution}.csv', index=False)
+    df.to_csv(f'output/output_{topology}_{queue_size}_{arrival_distribution}_{arrival_rate}.csv', index=False)
 
 
 if __name__ == '__main__':
-    #'bottleneck', 'grid', 'fat_tree', 'star', 'caveman'
-    topologies = ['caveman']
-    arrival_distributions = ['poisson']
+    topologies = ['bottleneck', 'grid', 'star', 'caveman', 'bcube']
     queue_sizes = [10, 100, 1000, 10000]
     run_parallel = True
 
-    for arrival_distribution in arrival_distributions:
-        for queue_size in queue_sizes:
-            if run_parallel:
-                with multiprocessing.Pool(processes=multiprocessing.cpu_count()) as pool:
-                    pool.starmap(main, itertools.product(topologies, [queue_size], [arrival_distribution]))
-            else:
-                for topology in topologies:
-                    main(topology=topology, queue_size=queue_size, arrival_distribution=arrival_distribution)
+    arrival_rates = {
+        'poisson': list(np.linspace(1, 100, 20, dtype=int)),
+        'bernoulli': list(np.linspace(0.05, 1, 20))
+    }
+
+    for arrival_distribution, rates in arrival_rates.items():
+        for arrival_rate in rates:
+            for queue_size in queue_sizes:
+                if run_parallel:
+                    with multiprocessing.Pool(processes=multiprocessing.cpu_count()) as pool:
+                        pool.starmap(main, itertools.product(topologies, [queue_size], [arrival_distribution], [arrival_rate]))
+                else:
+                    for topology in topologies:
+                        main(topology=topology, queue_size=queue_size, arrival_distribution=arrival_distribution, arrival_rate=arrival_rate)

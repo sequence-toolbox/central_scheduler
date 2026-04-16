@@ -136,13 +136,13 @@ class ConsumeApp:
                 log.logger.info(f'Failed to deliver pair. Fidelity was {info.fidelity}, requested {reservation.fidelity}')
             if info.remote_node == reservation.initiator and info.fidelity >= reservation.fidelity: # Responder
                 self.entanglement_timestamps[reservation].append((self.node.timeline.now(), info.fidelity))
-                self.entanglement_fidelities[reservation].append(info.fidelity)
+                #self.entanglement_fidelities[reservation].append(info.fidelity)
                 self.node.resource_manager.update(None, info.memory, "RAW")
                 if len(self.entanglement_timestamps[reservation]) == reservation.entanglement_number:
                     self.node.resource_manager.expire_rules_by_reservation(reservation)
             elif info.remote_node == reservation.responder and info.fidelity >= reservation.fidelity: # Initiator
                 self.entanglement_timestamps[reservation].append((self.node.timeline.now(), info.fidelity))
-                self.entanglement_fidelities[reservation].append(info.fidelity)
+                #self.entanglement_fidelities[reservation].append(info.fidelity)
                 log.logger.info(f'{self.node.name} generated entanglement: PAIR #: {len(self.entanglement_timestamps[reservation])}')
                 self.node.resource_manager.update(None, info.memory, "RAW")
                 if len(self.entanglement_timestamps[reservation]) == reservation.entanglement_number:
@@ -191,11 +191,11 @@ class ConsumeApp:
                 fulfilled = len(timestamps) == reservation.entanglement_number
                 path_length = len(reservation.path)
                 first_pair: float = timestamps[0]
-                avg_fidelity = np.mean(fidelities)
-                std_fidelity = np.std(fidelities)
+                avg_fidelity = np.mean(fidelities) if fidelities else 0.0
+                std_fidelity = np.std(fidelities) if fidelities else 0.0
                 durations: list = [n-c for c, n in zip(timestamps, timestamps[1:])]
-                avg_duration= np.mean(durations)
-                std_duration= np.mean(durations)
+                avg_duration= np.mean(durations) if durations else 0.0
+                std_duration= np.std(durations) if durations else 0.0
                 data.append([self.node.name, reservation.identity, reservation.initiator, reservation.responder,
                              reservation.priority, reservation.start_time, reservation.end_time, reserved_time,
                              reservation.entanglement_number, served_pairs, throughput, completion_time, fulfilled,
