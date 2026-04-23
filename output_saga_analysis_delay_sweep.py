@@ -45,6 +45,8 @@ for i, target_topo in enumerate(unique_topologies):
                                (meta_df.distribution_mean == target_mean))
         filename = meta_df[target_filename_idx]['filename'].reset_index(drop=True)[0]
         target_df = pd.read_csv(filename)
+        target_df = target_df.drop_duplicates(subset='identity')  # remove duplicate reservations
+        assert len(target_df) == target_queue_size
 
         for k, priority in enumerate(unique_priorities):
             idxs = target_df['priority'] == priority

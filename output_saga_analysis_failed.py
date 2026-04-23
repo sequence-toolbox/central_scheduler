@@ -32,6 +32,7 @@ failed_amount = []
 for i, target_topo in enumerate(unique_topologies):
     target_idx = int(meta_df[(meta_df.topology == target_topo) & (meta_df.queue_size == target_queue_size)]['df_idx'].item())
     target_df = data_dfs[target_idx]
+    target_df = target_df.drop_duplicates(subset='identity')  # remove duplicate reservations
     unique_priority = np.sort(target_df['priority'].unique())
 
     by_priority = []

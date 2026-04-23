@@ -35,6 +35,7 @@ fig_combined_hist, axs_combined_hist = plt.subplots(max_path_to_include-1, 1, sh
 for i, target_topo in enumerate(unique_topologies):
     target_idx = int(meta_df[(meta_df.topology == target_topo) & (meta_df.queue_size == target_queue_size)]['df_idx'].item())
     target_df = data_dfs[target_idx]
+    target_df = target_df.drop_duplicates(subset='identity')  # remove duplicate reservations
 
     fig, axs = plt.subplots(2, 1, sharex=True)
     time_to_serve = target_df['first_pair'] - target_df['start_time']

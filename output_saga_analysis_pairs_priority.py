@@ -20,7 +20,7 @@ meta_df, data_dfs = read_data(DATA_DIR, max_queue_size)
 
 # compute cdf of time to serve for each priority
 # make separated plots for each topology, as well as topology-combined plots
-target_queue_size = 100
+target_queue_size = 10000
 unique_topologies = meta_df['topology'].unique()
 output_dir_topo = os.path.join(output_dir, 'pair_analysis_priority', 'separated_by_topo', f'queue_size_{target_queue_size}')
 os.makedirs(output_dir_topo, exist_ok=True)
@@ -34,6 +34,7 @@ fig_combined_hist, axs_combined_hist = plt.subplots(3, 1, sharex=True)
 for i, target_topo in enumerate(unique_topologies):
     target_idx = int(meta_df[(meta_df.topology == target_topo) & (meta_df.queue_size == target_queue_size)]['df_idx'].item())
     target_df = data_dfs[target_idx]
+    target_df = target_df.drop_duplicates(subset='identity')  # remove duplicate reservations
 
     fig, axs = plt.subplots(2, 1, sharex=True)
     unique_priority = np.sort(target_df['priority'].unique())
