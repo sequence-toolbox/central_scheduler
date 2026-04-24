@@ -177,10 +177,18 @@ def main(topology: str, queue_size: int, arrival_distribution: str, arrival_rate
     match topology:
         case 'bottleneck':
             config_file = 'bottleneck_4.json'
-            g, g_to_name = bottleneck_gen(10, 19, 10,0.0002,1, config_file, 'config', 1000e12, 'bell_diagonal', template, True)
+            g, g_to_name = bottleneck_gen(12, 13, 10,0.0002,1, config_file, 'config', 1000e12, 'bell_diagonal', template, True)
             M_traffic = TrafficMatrix.from_graph(g, g_to_name)
             M_traffic.generate_poisson(lam=5, seed=3)
-            M_traffic.plot_traffic_matrix(f'Bottleneck 4, res={queue_size}', name='bottleneck4')
+            M_traffic.plot_traffic_matrix(f'Asymmetric Bottleneck, res={queue_size}', name='bottleneck_asym')
+
+        case 'bottlenecksym':
+            config_file = 'bottleneck_20.json'
+            g, g_to_name = bottleneck_gen(15, 15, 10, 0.0002, 1, config_file, 'config', 1000e12, 'bell_diagonal',
+                                          template, True)
+            M_traffic = TrafficMatrix.from_graph(g, g_to_name)
+            M_traffic.generate_poisson(lam=5, seed=3)
+            M_traffic.plot_traffic_matrix(f'Bottleneck 15, res={queue_size}', name='bottleneck15')
 
         case 'grid':
             config_file = 'grid_25.json'
@@ -230,7 +238,7 @@ def main(topology: str, queue_size: int, arrival_distribution: str, arrival_rate
 
 
 if __name__ == '__main__':
-    topologies = ['bottleneck', 'grid', 'star', 'caveman', 'bcube']
+    topologies = ['bottleneck_sym', 'bottleneck']
     queue_sizes = [10, 100, 1000, 10000]
     run_parallel = True
 
