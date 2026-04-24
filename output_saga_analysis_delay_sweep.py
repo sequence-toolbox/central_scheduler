@@ -65,7 +65,7 @@ for i, target_topo in enumerate(target_topologies):
     axs[-1].set_xlabel('Reservation Delay (s)')
     for j, priority in enumerate(unique_priorities):
         axs[j].set_ylabel(f'CDF for Priority {priority}')
-    fig.suptitle(f'Reservation Delay for {target_topo} Topology with Queue Size {target_queue_size}')
+    # fig.suptitle(f'Reservation Delay for {target_topo} Topology with Queue Size {target_queue_size}')
     fig.colorbar(mpl.cm.ScalarMappable(norm=norm, cmap=cmap),
                  ax=axs,
                  label='Request Arrival Rate')
