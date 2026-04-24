@@ -10,6 +10,7 @@ from output_saga_analysis_common import read_data
 DATA_DIR = 'output_saga_cluster'
 max_queue_size = 10000
 stop_time = 1000  # unit: s
+target_topologies = ['bottleneck', 'caveman', 'star', 'grid']
 
 # plotting parameters
 colors = mpl.color_sequences['tab10']
@@ -23,15 +24,18 @@ meta_df, data_dfs = read_data(DATA_DIR, max_queue_size)
 # make only topology-combined plots for this plot type
 target_queue_size = 10000
 unique_topologies = meta_df['topology'].unique()
+for topo in target_topologies:
+    assert topo in unique_topologies
 output_dir_combined = os.path.join(output_dir, 'failed_analysis', 'combined')
 os.makedirs(output_dir_combined, exist_ok=True)
 
 # combined figure
 fig, ax = plt.subplots()
 failed_amount = []
-for i, target_topo in enumerate(unique_topologies):
+for i, target_topo in enumerate(target_topologies):
     target_idx = int(meta_df[(meta_df.topology == target_topo) & (meta_df.queue_size == target_queue_size)]['df_idx'].item())
     target_df = data_dfs[target_idx]
+    target_df = target_df.drop_duplicates(subset='identity')  # remove duplicate reservations
     unique_priority = np.sort(target_df['priority'].unique())
 
     by_priority = []
