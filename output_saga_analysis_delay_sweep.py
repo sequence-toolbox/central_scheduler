@@ -8,6 +8,7 @@ from output_saga_analysis_common import read_data_only_filename
 
 # data parameters
 DATA_DIR = 'output_cluster_sweep_distribution'
+target_topologies = ['bottleneck', 'caveman', 'star', 'grid']
 
 # plotting parameters
 cmap_name = 'viridis'
@@ -23,12 +24,14 @@ target_queue_size = 10000
 target_distribution = 'poisson'
 unique_priorities = [0, 1, 2]
 unique_topologies = meta_df['topology'].unique()
+for topo in target_topologies:
+    assert topo in unique_topologies
 unique_means = meta_df['distribution_mean'].unique()
 output_dir_topo = os.path.join(output_dir, target_distribution, 'delay_analysis', 'separated_by_topo', f'queue_size_{target_queue_size}')
 os.makedirs(output_dir_topo, exist_ok=True)
 
 
-for i, target_topo in enumerate(unique_topologies):
+for i, target_topo in enumerate(target_topologies):
     fig, axs = plt.subplots(len(unique_priorities), 1, sharex=True, layout='compressed')
 
     matching_entry_idxs = ((meta_df.topology == target_topo) &
