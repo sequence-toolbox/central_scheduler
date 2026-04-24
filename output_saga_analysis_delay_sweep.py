@@ -52,7 +52,8 @@ for i, target_topo in enumerate(unique_topologies):
             idxs = target_df['priority'] == priority
             delay_values = target_df[idxs]['delayed'].sort_values().reset_index(drop=True)
             delay_values /= 1e12  # convert to seconds
-            cdf = delay_values.cumsum() / delay_values.sum()
+            # cdf = delay_values.cumsum() / delay_values.sum()
+            cdf = np.linspace(1 / len(delay_values), 1, len(delay_values))
 
             # add to separated figure
             color = cmap(norm(target_mean))

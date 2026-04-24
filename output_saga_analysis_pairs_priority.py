@@ -47,7 +47,8 @@ for i, target_topo in enumerate(unique_topologies):
         idxs = target_df['priority'] == priority
         time_to_serve_values = time_to_serve[idxs].sort_values().reset_index(drop=True)
         time_to_serve_values /= 1e12  # convert to seconds
-        cdf = time_to_serve_values.cumsum() / time_to_serve_values.sum()
+        # cdf = time_to_serve_values.cumsum() / time_to_serve_values.sum()
+        cdf = np.linspace(1 / len(time_to_serve_values), 1, len(time_to_serve_values))
 
         # add to separated figure
         axs[0].hist(time_to_serve_values, bins=bins, alpha=0.5, color=colors[j % len(colors)],
