@@ -1,0 +1,21 @@
+# This CITATION.cff file was generated with cffinit.
+# Visit https://bit.ly/cffinit to generate yours today!
+
+cff-version: 1.2.0
+title: central_task_based_control
+message: >-
+  If you use this software, please cite it using the
+  metadata from this file.
+type: software
+authors:
+  - given-names: Robert
+    family-names: Hayek
+    email: rhayek@anl.gov
+    affiliation: Argonne National Laboratory
+    orcid: 'https://orcid.org/0000-0002-4015-5897'
+  - given-names: Alex
+    family-names: Kolar
+    email: atkolar@uchicago.edu
+    affiliation: University of Chicago
+repository-code: 'https://github.com/sequence-toolbox/central_scheduler'
+license: MIT
