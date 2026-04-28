@@ -3,9 +3,11 @@ from sequence.utils.config_generator import router_name_func, generate_nodes, ge
     bsm_name_func
 import argparse
 import json
+import os
 from topology import CentralTopology as Topology
 from pathlib import Path
 import networkx as nx
+import matplotlib.pyplot as plt
 
 def build_graph(left_degree: int, right_degree: int):
     G = nx.Graph()
@@ -30,7 +32,25 @@ def build_graph(left_degree: int, right_degree: int):
     return G
 
 
-def main(left_degree, right_degree, qc_length, qc_attn, cc_delay, output_file, output_directory, stop_time, formalism, node_template, central):
+def plot_graph(G, output_directory, output_file):
+    pos = nx.spring_layout(G, seed=0)
+
+    fig, ax = plt.subplots(figsize=(8, 8))
+    nx.draw_networkx_edges(G, pos, ax=ax)
+    nx.draw_networkx_nodes(G, pos, ax=ax, node_size=600)
+    ax.set_axis_off()
+    fig.tight_layout()
+
+    os.makedirs(output_directory, exist_ok=True)
+    base = os.path.splitext(os.path.basename(output_file))[0]
+    pdf_path = os.path.join(output_directory, base + '.pdf')
+    fig.savefig('bottleneck.pdf', dpi=600, format='pdf', bbox_inches='tight')
+
+    plt.show()
+    plt.close(fig)
+
+
+def main(left_degree, right_degree, qc_length, qc_attn, cc_delay, output_file, output_directory, stop_time, formalism, node_template, central, plot=False):
     """Build the bottleneck graph, then convert to a sequence config."""
     output_dict = {}
     output_dict[Topology.ALL_TEMPLATES] = node_template
@@ -103,6 +123,9 @@ def main(left_degree, right_degree, qc_length, qc_attn, cc_delay, output_file, o
     with open(output_dir / output_file, 'w') as f:
         json.dump(output_dict, f)
 
+    if plot:
+        plot_graph(g, output_directory, output_file)
+
     return g, graph_to_name
 
 
@@ -118,9 +141,10 @@ if __name__ == '__main__':
     parser.add_argument('--stop', '-s', type=float, help='Stop time of the simulation (s)', default=float('inf'))
     parser.add_argument('--formalism', '-f', type=str, help='Formalism of the simulation', default='bell_diagonal')
     parser.add_argument('--central', action='store_true', help='Enable central flag')
+    parser.add_argument('--plot', action='store_true', help='Plot the topology and save a high-DPI PDF')
     args = parser.parse_args()
 
     with open('template.json', 'r') as f:
         template = json.load(f)
 
-    main(args.left_degree, args.right_degree, args.qc_length, args.qc_attn, args.cc_delay, args.out, args.directory, args.stop, args.formalism, template, args.central)
+    main(args.left_degree, args.right_degree, args.qc_length, args.qc_attn, args.cc_delay, args.out, args.directory, args.stop, args.formalism, template, args.central, args.plot)

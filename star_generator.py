@@ -1,6 +1,8 @@
 import argparse
 import json
+import os
 import networkx as nx
+import matplotlib.pyplot as plt
 from config_generator import generate_config
 
 def build_graph(outer_nodes: int):
@@ -10,10 +12,30 @@ def build_graph(outer_nodes: int):
         G.nodes[i]['node_type'] = 'processing'
     return G
 
-def main(network_size, qc_length, qc_attn, cc_delay, output_file, output_directory, stop_time, formalism, node_template, central):
+def plot_graph(G, output_directory, output_file):
+    n = G.number_of_nodes() - 1
+    pos = nx.shell_layout(G, nlist=[[0], list(range(1, n + 1))])
+
+    fig, ax = plt.subplots(figsize=(8, 8))
+    nx.draw_networkx_edges(G, pos, ax=ax)
+    nx.draw_networkx_nodes(G, pos, ax=ax, node_size=600)
+    ax.set_axis_off()
+    fig.tight_layout()
+
+    os.makedirs(output_directory, exist_ok=True)
+    base = os.path.splitext(os.path.basename(output_file))[0]
+    fig.savefig('star_topo.pdf', dpi=600, format='pdf', bbox_inches='tight')
+
+    plt.show()
+    plt.close(fig)
+
+def main(network_size, qc_length, qc_attn, cc_delay, output_file, output_directory, stop_time, formalism, node_template, central, plot=False):
     g = build_graph(network_size)
 
     graph_to_name = generate_config(g, qc_length, qc_attn, cc_delay, output_file, output_directory, stop_time, formalism, node_template, central)
+
+    if plot:
+        plot_graph(g, output_directory, output_file)
 
     return g, graph_to_name
 
@@ -29,9 +51,10 @@ if __name__ == '__main__':
     parser.add_argument('--stop', '-s', type=float, help='Stop time of the simulation (s)', default=float('inf'))
     parser.add_argument('--formalism', '-f', type=str, help='Formalism of the simulation', default='bell_diagonal')
     parser.add_argument('--central', action='store_true', help='Enable central flag')
+    parser.add_argument('--plot', action='store_true', help='Plot the topology and save a high-DPI PDF')
     args = parser.parse_args()
 
     with open('template.json', 'r') as f:
         template = json.load(f)
 
-    main(args.network_size, args.qc_length, args.qc_attn, args.cc_delay, args.out, args.directory, args.stop, args.formalism, template, args.central)
+    main(args.outer_nodes, args.qc_length, args.qc_attn, args.cc_delay, args.out, args.directory, args.stop, args.formalism, template, args.central, args.plot)
