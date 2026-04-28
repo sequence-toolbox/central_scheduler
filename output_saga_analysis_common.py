@@ -33,7 +33,7 @@ def parse_filename(filename):
 
 
 def read_data(data_directory, max_queue_size=10000):
-    data_files = glob.glob(f'{data_directory}/*.csv')
+    data_files = glob.glob(f'{data_directory}/output_*.csv')
 
     meta_df = pd.DataFrame({'topology': [], 'queue_size': [], 'arrival_distribution': [], 'distribution_mean': [], 'df_idx': []})
     data_dfs = []
