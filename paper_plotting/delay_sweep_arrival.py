@@ -10,11 +10,12 @@ from output_saga_analysis_common import read_data_only_filename
 # data parameters
 DATA_DIR = 'output_cluster_sweep_distribution'
 target_topologies = ['bottleneck', 'caveman', 'star', 'grid']
+target_queue_size = 10000
+target_distribution = 'poisson'
 
 # plotting parameters
 cmap_name = 'viridis'
 cmap = plt.get_cmap(cmap_name)
-plt.rcParams.update()
 plt.style.use('ieee.mplstyle')
 try:
     latex_v = subprocess.run(['latex', '-v'])
@@ -29,8 +30,6 @@ meta_df = read_data_only_filename(DATA_DIR)
 
 # compute cdf of reservation delay for each priority
 # make separated plots for each topology, as well as topology-combined plots
-target_queue_size = 10000
-target_distribution = 'poisson'
 unique_priorities = [0, 1, 2]
 unique_topologies = meta_df['topology'].unique()
 for topo in target_topologies:
