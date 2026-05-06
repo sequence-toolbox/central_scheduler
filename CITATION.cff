@@ -18,4 +18,8 @@ authors:
     email: atkolar@uchicago.edu
     affiliation: University of Chicago
 repository-code: 'https://github.com/sequence-toolbox/central_scheduler'
+identifiers:
+  - type: url
+    value: 'https://arxiv.org/abs/2605.03336'
+    description: arXiv
 license: MIT
